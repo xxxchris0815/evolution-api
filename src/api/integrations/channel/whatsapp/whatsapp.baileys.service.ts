@@ -114,6 +114,7 @@ import makeWASocket, {
   isJidBroadcast,
   isJidGroup,
   isJidNewsletter,
+  isLidUser,
   isPnUser,
   jidNormalizedUser,
   makeCacheableSignalKeyStore,
@@ -2248,6 +2249,8 @@ export class BaileysStartupService extends ChannelStartupService {
       }
 
       jidList = [...new Set(jidList.filter((jid) => typeof jid === 'string' && jid.length > 0))];
+      // WhatsApp rejects status stanzas (ack error 400) whose recipient list mixes PN and LID JIDs.
+      jidList = await this.normalizeStatusJidList(jidList);
       if (!jidList.length) {
         throw new BadRequestException('StatusJidList is required');
       }
@@ -2259,9 +2262,7 @@ export class BaileysStartupService extends ChannelStartupService {
         jidList.slice(i * batchSize, i * batchSize + batchSize),
       );
 
-      this.logger.verbose(
-        `Sending status@broadcast to ${jidList.length} contacts in ${batches.length} batch(es)`,
-      );
+      this.logger.verbose(`Sending status@broadcast to ${jidList.length} contacts in ${batches.length} batch(es)`);
 
       // Preferred path: media already uploaded once in statusMessage()
       if (statusPayload.preparedMessage) {
@@ -2314,6 +2315,60 @@ export class BaileysStartupService extends ChannelStartupService {
       message as unknown as AnyMessageContent,
       option as unknown as MiscMessageGenerationOptions,
     );
+  }
+
+  /**
+   * Status recipients must be phone-number JIDs only. Maps @lid contacts to their
+   * @s.whatsapp.net JID via Baileys' LID mapping store, drops unmappable or
+   * non-user JIDs and dedupes. Mixed PN/LID batches are rejected by WhatsApp.
+   */
+  private async normalizeStatusJidList(jids: string[]): Promise<string[]> {
+    const lids = jids.filter((jid) => isLidUser(jid));
+    const pnByLid = new Map<string, string>();
+
+    if (lids.length) {
+      try {
+        const pairs = (await this.client.signalRepository.lidMapping.getPNsForLIDs(lids)) || [];
+        for (const pair of pairs) {
+          const pn = pair?.pn ? jidNormalizedUser(pair.pn) : '';
+          if (pn && pn.endsWith('@s.whatsapp.net')) {
+            pnByLid.set(pair.lid, pn);
+          }
+        }
+      } catch (error) {
+        this.logger.warn(`Status LID mapping failed: ${error?.message || error}`);
+      }
+    }
+
+    const result = new Set<string>();
+    let mapped = 0;
+    let dropped = 0;
+
+    for (const jid of jids) {
+      if (isLidUser(jid)) {
+        const pn = pnByLid.get(jid);
+        if (pn) {
+          result.add(pn);
+          mapped++;
+        } else {
+          dropped++;
+        }
+        continue;
+      }
+
+      const normalized = jidNormalizedUser(jid);
+      if (normalized && normalized.endsWith('@s.whatsapp.net')) {
+        result.add(normalized);
+      } else {
+        dropped++;
+      }
+    }
+
+    this.logger.info(
+      `Status recipients: ${jids.length} in, ${lids.length} LID, ${mapped} mapped to PN, ${dropped} dropped, ${result.size} unique PN out`,
+    );
+
+    return [...result];
   }
 
   private async sendMessageWithTyping<T = proto.IMessage>(
