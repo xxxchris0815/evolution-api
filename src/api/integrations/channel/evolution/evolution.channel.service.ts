@@ -365,11 +365,14 @@ export class EvolutionStartupService extends ChannelStartupService {
           instanceId: this.instanceId,
         };
 
-        const buffer = Buffer.from(message.media, 'base64');
+        const payload = typeof message.media === 'string' ? message.media : '';
+        const buffer = Buffer.from(payload, 'base64');
+        const isVoice =
+          message.voice === true || message.ptt === true || String(message.mimetype || '').includes('ogg');
         audioFile = {
           buffer,
-          mimetype: 'audio/mp4',
-          originalname: `${messageId}.mp4`,
+          mimetype: isVoice ? message.mimetype || 'audio/ogg' : 'audio/mp4',
+          originalname: isVoice ? message.fileName || `${messageId}.ogg` : `${messageId}.mp4`,
         };
       } else if (message?.mediaType === 'document') {
         messageRaw = {
@@ -694,19 +697,38 @@ export class EvolutionStartupService extends ChannelStartupService {
 
     if (file?.buffer) {
       mediaData.audio = file.buffer.toString('base64');
+    } else if (typeof data?.audio === 'string' && isURL(data.audio)) {
+      try {
+        const response = await axios.get(data.audio, { responseType: 'arraybuffer' });
+        mediaData.audio = Buffer.from(response.data).toString('base64');
+      } catch (error) {
+        throw new BadRequestException(`Evolution channel could not download the audio URL: ${error?.message || error}`);
+      }
+    } else if (typeof data?.audio === 'string' && data.audio.trim().length > 0) {
+      mediaData.audio = data.audio;
     } else {
-      console.error('El archivo o buffer no est� definido correctamente.');
-      throw new Error('File or buffer is undefined.');
+      throw new BadRequestException(
+        'Evolution channel audioWhatsapp received an empty file. Provide a file buffer, a media URL, or a base64 audio payload.',
+      );
     }
 
-    const message = await this.processAudio(mediaData.audio, data.number, file);
+    const message = data?.ptt
+      ? {
+          fileName: 'voice.ogg',
+          mediaType: 'audio',
+          media: mediaData.audio,
+          mimetype: data.mimetype || 'audio/ogg; codecs=opus',
+          voice: true,
+          ptt: true,
+        }
+      : await this.processAudio(mediaData.audio, data.number, file?.buffer ? file : undefined);
 
     const audioSent = await this.sendMessageWithTyping(
       data.number,
       { ...message },
       {
         delay: data?.delay,
-        presence: 'composing',
+        presence: data?.ptt ? 'recording' : 'composing',
         quoted: data?.quoted,
         linkPreview: data?.linkPreview,
         mentionsEveryOne: data?.mentionsEveryOne,

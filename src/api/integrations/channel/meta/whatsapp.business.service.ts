@@ -1096,6 +1096,7 @@ export class BusinessStartupService extends ChannelStartupService {
             to: number.replace(/\D/g, ''),
             [message['mediaType']]: {
               [message['type']]: message['id'],
+              ...(message['mediaType'] === 'audio' && message['voice'] ? { voice: true } : {}),
               ...(message['mediaType'] !== 'audio' &&
                 message['mediaType'] !== 'video' &&
                 message['fileName'] &&
@@ -1461,15 +1462,44 @@ export class BusinessStartupService extends ChannelStartupService {
     }
   }
 
+  private async preparePttVoiceNote(data: SendAudioDto, file?: any) {
+    let base64 = data.audio;
+
+    if (file?.buffer) {
+      base64 = file.buffer.toString('base64');
+    } else if (typeof data?.audio === 'string' && isURL(data.audio)) {
+      const response = await axios.get(data.audio, { responseType: 'arraybuffer' });
+      base64 = Buffer.from(response.data).toString('base64');
+    } else if (!data?.audio) {
+      throw new BadRequestException('Voice note audio payload is empty');
+    }
+
+    const prepareMedia: any = {
+      fileName: 'voice.ogg',
+      mediaType: 'audio',
+      media: base64,
+      mimetype: 'audio/ogg',
+      voice: true,
+    };
+
+    const id = await this.getIdMedia(prepareMedia);
+    prepareMedia.id = id;
+    prepareMedia.type = 'id';
+    prepareMedia.mimetype = data.mimetype || 'audio/ogg; codecs=opus';
+    return prepareMedia;
+  }
+
   public async audioWhatsapp(data: SendAudioDto, file?: any, isIntegration = false) {
-    const message = await this.processAudio(data.audio, data.number, file);
+    const message = data?.ptt
+      ? await this.preparePttVoiceNote(data, file)
+      : await this.processAudio(data.audio, data.number, file);
 
     const audioSent = await this.sendMessageWithTyping(
       data.number,
       { ...message },
       {
         delay: data?.delay,
-        presence: 'composing',
+        presence: data?.ptt ? 'recording' : 'composing',
         quoted: data?.quoted,
         linkPreview: data?.linkPreview,
         mentionsEveryOne: data?.mentionsEveryOne,

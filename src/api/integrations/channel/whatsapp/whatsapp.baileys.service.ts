@@ -54,6 +54,11 @@ import {
   TypeButton,
 } from '@api/dto/sendMessage.dto';
 import { chatwootImport } from '@api/integrations/chatbot/chatwoot/utils/chatwoot-import-helper';
+import {
+  createWhatsAppMessageId,
+  outboundIntegrationIds,
+  shouldForwardUpsertToChatwoot,
+} from '@api/integrations/chatbot/chatwoot/utils/outbound-integration-ids';
 import * as s3Service from '@api/integrations/storage/s3/libs/minio.server';
 import { ProviderFiles } from '@api/provider/sessions';
 import { PrismaRepository, Query } from '@api/repository/repository.service';
@@ -1347,7 +1352,9 @@ export class BaileysStartupService extends ChannelStartupService {
             await this.client.readMessages([received.key]);
           }
 
-          if (
+          if (!shouldForwardUpsertToChatwoot(received.key?.id)) {
+            this.logger.verbose(`Skipping Chatwoot echo for outbound integration message ${received.key?.id}`);
+          } else if (
             this.configService.get<Chatwoot>('CHATWOOT').ENABLED &&
             this.localChatwoot?.enabled &&
             !received.key.id.includes('@broadcast')
@@ -2513,6 +2520,13 @@ export class BaileysStartupService extends ChannelStartupService {
       let mentions: string[];
       let contextInfo: any;
 
+      // Register before client.sendMessage so the Baileys echo cannot create a second Chatwoot message.
+      let outboundMessageId: string | undefined;
+      if (isIntegration) {
+        outboundMessageId = createWhatsAppMessageId();
+        outboundIntegrationIds.register(outboundMessageId);
+      }
+
       if (isJidGroup(sender)) {
         let group;
         try {
@@ -2546,7 +2560,7 @@ export class BaileysStartupService extends ChannelStartupService {
           mentions,
           linkPreview,
           quoted,
-          null,
+          outboundMessageId,
           group?.ephemeralDuration,
           // group?.participants,
         );
@@ -2568,7 +2582,7 @@ export class BaileysStartupService extends ChannelStartupService {
           mentions,
           linkPreview,
           quoted,
-          null,
+          outboundMessageId,
           undefined,
           contextInfo,
         );
@@ -3419,14 +3433,20 @@ export class BaileysStartupService extends ChannelStartupService {
       data.encoding = true;
     }
 
+    const audioOptions: Options = {
+      presence: 'recording',
+      delay: data?.delay,
+      quoted: data?.quoted,
+    };
+
     if (data?.encoding) {
       const convert = await this.processAudio(mediaData.audio);
 
       if (Buffer.isBuffer(convert)) {
         const result = this.sendMessageWithTyping<AnyMessageContent>(
           data.number,
-          { audio: convert, ptt: true, mimetype: 'audio/ogg; codecs=opus' },
-          { presence: 'recording', delay: data?.delay },
+          { audio: convert, ptt: true, mimetype: data.mimetype || 'audio/ogg; codecs=opus' },
+          audioOptions,
           isIntegration,
         );
 
@@ -3441,9 +3461,9 @@ export class BaileysStartupService extends ChannelStartupService {
       {
         audio: isURL(data.audio) ? { url: data.audio } : Buffer.from(data.audio, 'base64'),
         ptt: true,
-        mimetype: 'audio/ogg; codecs=opus',
+        mimetype: data.mimetype || 'audio/ogg; codecs=opus',
       },
-      { presence: 'recording', delay: data?.delay },
+      audioOptions,
       isIntegration,
     );
   }
