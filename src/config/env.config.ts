@@ -345,6 +345,8 @@ export type Chatwoot = {
   MESSAGE_DELETE: boolean;
   MESSAGE_READ: boolean;
   BOT_CONTACT: boolean;
+  /** Transcode WhatsApp PTT (OGG/Opus/WebM) to M4A/AAC before uploading to Chatwoot. */
+  VOICE_TRANSCODE: boolean;
   IMPORT: {
     DATABASE: {
       CONNECTION: {
@@ -870,6 +872,7 @@ export class ConfigService {
         MESSAGE_DELETE: process.env.CHATWOOT_MESSAGE_DELETE === 'true',
         MESSAGE_READ: process.env.CHATWOOT_MESSAGE_READ === 'true',
         BOT_CONTACT: !process.env.CHATWOOT_BOT_CONTACT || process.env.CHATWOOT_BOT_CONTACT === 'true',
+        VOICE_TRANSCODE: process.env.CHATWOOT_VOICE_TRANSCODE !== 'false',
         IMPORT: {
           DATABASE: {
             CONNECTION: {

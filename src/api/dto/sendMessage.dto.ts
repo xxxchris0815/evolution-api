@@ -131,6 +131,10 @@ export class SendStickerDto extends Metadata {
 
 export class SendAudioDto extends Metadata {
   audio: string;
+  /** Send as a WhatsApp voice note (PTT / Cloud API `audio.voice`). */
+  ptt?: boolean;
+  /** MIME of `audio` when it is already encoded (`encoding: false`). */
+  mimetype?: string;
 }
 
 export type TypeButton = 'reply' | 'copy' | 'url' | 'call' | 'pix';

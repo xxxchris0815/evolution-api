@@ -2,7 +2,20 @@ import { InstanceDto } from '@api/dto/instance.dto';
 import { Options, Quoted, SendAudioDto, SendMediaDto, SendTemplateDto, SendTextDto } from '@api/dto/sendMessage.dto';
 import { ChatwootDto } from '@api/integrations/chatbot/chatwoot/dto/chatwoot.dto';
 import { postgresClient } from '@api/integrations/chatbot/chatwoot/libs/postgres.client';
+import {
+  attachmentUrl,
+  buildIncomingChatwootAudioUpload,
+  classifyChatwootAttachment,
+  extensionOf,
+  isLikelyChatwootAudioAttachment,
+  transcodeToWhatsAppPtt,
+  verifyFfmpegEncoders,
+} from '@api/integrations/chatbot/chatwoot/utils/chatwoot-audio';
 import { chatwootImport } from '@api/integrations/chatbot/chatwoot/utils/chatwoot-import-helper';
+import {
+  isChatwootEchoWebhook,
+  shouldSkipFromMeDuplicate,
+} from '@api/integrations/chatbot/chatwoot/utils/outbound-integration-ids';
 import { PrismaRepository } from '@api/repository/repository.service';
 import { CacheService } from '@api/services/cache.service';
 import { WAMonitoringService } from '@api/services/monitor.service';
@@ -55,7 +68,11 @@ export class ChatwootService {
     private readonly configService: ConfigService,
     private readonly prismaRepository: PrismaRepository,
     private readonly cache: CacheService,
-  ) {}
+  ) {
+    void verifyFfmpegEncoders().catch((error) => {
+      this.logger.warn(`ffmpeg encoder probe failed: ${error?.message || error}`);
+    });
+  }
 
   private pgClient = postgresClient.getChatwootConnection();
 
@@ -1096,6 +1113,7 @@ export class ChatwootService {
     messageBody?: any,
     sourceId?: string,
     quotedMsg?: MessageModel,
+    contentType?: string,
   ) {
     if (sourceId && this.isImportHistoryAvailable()) {
       const messageAlreadySaved = await chatwootImport.getExistingSourceIds([sourceId], conversationId);
@@ -1114,7 +1132,11 @@ export class ChatwootService {
 
     data.append('message_type', messageType);
 
-    data.append('attachments[]', fileStream, { filename: fileName });
+    data.append(
+      'attachments[]',
+      fileStream,
+      contentType ? { filename: fileName, contentType } : { filename: fileName },
+    );
 
     const sourceReplyId = quotedMsg?.chatwootMessageId || null;
 
@@ -1232,62 +1254,105 @@ export class ChatwootService {
 
   public async sendAttachment(waInstance: any, number: string, media: any, caption?: string, options?: Options) {
     try {
-      const parsedMedia = path.parse(decodeURIComponent(media));
-      let mimeType = mimeTypes.lookup(parsedMedia?.ext) || '';
-      let fileName = parsedMedia?.name + parsedMedia?.ext;
-
-      if (!mimeType) {
-        const parts = media.split('/');
-        fileName = decodeURIComponent(parts[parts.length - 1]);
-
-        const response = await axios.get(media, {
-          responseType: 'arraybuffer',
-        });
-        mimeType = response.headers['content-type'];
+      const attachment = typeof media === 'string' ? { data_url: media } : media || {};
+      const url = attachmentUrl(attachment);
+      if (!url) {
+        throw new Error('Chatwoot attachment is missing a media URL');
       }
 
-      let type = 'document';
+      const fileType = attachment.file_type as string | undefined;
+      let headerMime = String(attachment.content_type || attachment.mime_type || '');
+      let buffer: Buffer | undefined;
+      const extMime = String(mimeTypes.lookup(extensionOf(url)) || '');
+      const fileTypeKnown = ['audio', 'image', 'video'].includes((fileType || '').toLowerCase());
+      const needsBytes = (fileType || '').toLowerCase() === 'audio' || (!fileTypeKnown && !extMime);
 
-      switch (mimeType.split('/')[0]) {
-        case 'image':
-          type = 'image';
-          break;
-        case 'video':
-          type = 'video';
-          break;
-        case 'audio':
-          type = 'audio';
-          break;
-        default:
-          type = 'document';
-          break;
+      if (needsBytes) {
+        const downloaded = await this.downloadAttachment(url);
+        buffer = downloaded.buffer;
+        headerMime = headerMime || downloaded.contentType;
       }
 
-      if (type === 'audio') {
+      const kind = classifyChatwootAttachment({
+        fileType,
+        contentType: headerMime,
+        url,
+        magic: buffer ? buffer.subarray(0, 64) : undefined,
+      });
+
+      if (kind === 'audio' && !buffer) {
+        const downloaded = await this.downloadAttachment(url);
+        buffer = downloaded.buffer;
+      }
+
+      if (kind === 'audio') {
+        if (!buffer?.length) {
+          throw new Error('Chatwoot audio attachment is empty');
+        }
+        const transcoded = await transcodeToWhatsAppPtt(buffer);
         const data: SendAudioDto = {
-          number: number,
-          audio: media,
+          number,
+          audio: transcoded.buffer.toString('base64'),
           delay: Math.floor(Math.random() * (2000 - 500 + 1)) + 500,
           quoted: options?.quoted,
+          encoding: false,
+          ptt: true,
+          mimetype: transcoded.mimetype,
         };
 
         sendTelemetry('/message/sendWhatsAppAudio');
-
         const messageSent = await waInstance?.audioWhatsapp(data, null, true);
+
+        const text = (caption || '').trim();
+        if (text) {
+          const dataText: SendTextDto = {
+            number,
+            text,
+            delay: Math.floor(Math.random() * (2000 - 500 + 1)) + 500,
+            quoted: options?.quoted,
+          };
+          sendTelemetry('/message/sendText');
+          try {
+            await waInstance?.textMessage(dataText, true);
+          } catch (error) {
+            this.logger.error(`Failed to send text accompanying a Chatwoot voice note: ${error?.message || error}`);
+          }
+        }
 
         return messageSent;
       }
 
+      const cleanUrl = decodeURIComponent(url.split('?')[0]);
+      const parsedMedia = path.parse(cleanUrl);
+      let mimeType = headerMime || extMime || String(mimeTypes.lookup(parsedMedia?.ext) || '');
+      let fileName = (parsedMedia?.name || 'file') + (parsedMedia?.ext || '');
+
+      if (!mimeType) {
+        const parts = url.split('/');
+        fileName = decodeURIComponent(parts[parts.length - 1].split('?')[0]);
+        const downloaded = await this.downloadAttachment(url);
+        mimeType = downloaded.contentType;
+        buffer = downloaded.buffer;
+      }
+
+      let type: 'image' | 'video' | 'document' = 'document';
+      if (kind === 'image' || kind === 'video') {
+        type = kind;
+      } else {
+        const major = mimeType.split('/')[0];
+        if (major === 'image' || major === 'video') type = major;
+      }
+
       const documentExtensions = ['.gif', '.svg', '.tiff', '.tif', '.dxf', '.dwg'];
-      if (type === 'image' && parsedMedia && documentExtensions.includes(parsedMedia?.ext)) {
+      if (type === 'image' && parsedMedia && documentExtensions.includes((parsedMedia?.ext || '').toLowerCase())) {
         type = 'document';
       }
 
       const data: SendMediaDto = {
-        number: number,
+        number,
         mediatype: type as any,
-        fileName: fileName,
-        media: media,
+        fileName,
+        media: url,
         delay: 1200,
         quoted: options?.quoted,
       };
@@ -1303,8 +1368,16 @@ export class ChatwootService {
       return messageSent;
     } catch (error) {
       this.logger.error(error);
-      throw error; // Re-throw para que o erro seja tratado pelo caller
+      throw error;
     }
+  }
+
+  private async downloadAttachment(url: string): Promise<{ buffer: Buffer; contentType: string }> {
+    const response = await axios.get(url, { responseType: 'arraybuffer' });
+    return {
+      buffer: Buffer.from(response.data),
+      contentType: String(response.headers?.['content-type'] || ''),
+    };
   }
 
   public async onSendMessageError(instance: InstanceDto, conversation: number, error?: any) {
@@ -1480,11 +1553,11 @@ export class ChatwootService {
         }
       }
 
-      if (body.message_type === 'outgoing' && body?.conversation?.messages?.length && chatId !== '123456') {
-        if (body?.conversation?.messages[0]?.source_id?.substring(0, 5) === 'WAID:') {
-          return { message: 'bot' };
-        }
+      if (body.message_type === 'outgoing' && chatId !== '123456' && isChatwootEchoWebhook(body)) {
+        return { message: 'bot' };
+      }
 
+      if (body.message_type === 'outgoing' && body?.conversation?.messages?.length && chatId !== '123456') {
         if (!waInstance && body.conversation?.id) {
           this.onSendMessageError(instance, body.conversation?.id, 'Instance not found');
           return { message: 'bot' };
@@ -1505,22 +1578,40 @@ export class ChatwootService {
 
         for (const message of body.conversation.messages) {
           if (message.attachments && message.attachments.length > 0) {
+            const hasLikelyAudio = message.attachments.some((attachment) =>
+              isLikelyChatwootAudioAttachment(attachment),
+            );
+            let deliveredAudioText = false;
+
             for (const attachment of message.attachments) {
-              if (!messageReceived) {
-                formatText = null;
+              const likelyAudio = isLikelyChatwootAudioAttachment(attachment);
+              let caption: string | null = null;
+              if (messageReceived) {
+                if (hasLikelyAudio) {
+                  caption = likelyAudio && !deliveredAudioText ? formatText : null;
+                } else {
+                  caption = formatText;
+                }
               }
 
               const options: Options = {
                 quoted: await this.getQuotedMessage(body, instance),
               };
 
-              const messageSent = await this.sendAttachment(
-                waInstance,
-                chatId,
-                attachment.data_url,
-                formatText,
-                options,
-              );
+              let messageSent: any;
+              try {
+                messageSent = await this.sendAttachment(waInstance, chatId, attachment, caption, options);
+              } catch (error) {
+                if (body.conversation?.id) {
+                  await this.onSendMessageError(instance, body.conversation.id, error);
+                }
+                throw error;
+              }
+
+              if (likelyAudio && caption) {
+                deliveredAudioText = true;
+              }
+
               if (!messageSent && body.conversation?.id) {
                 this.onSendMessageError(instance, body.conversation?.id);
               }
@@ -2078,6 +2169,16 @@ export class ChatwootService {
           return;
         }
 
+        if (body?.key?.fromMe && body?.key?.id) {
+          const existingMessage = await this.getMessageByKeyId(instance, body.key.id);
+          if (shouldSkipFromMeDuplicate(true, existingMessage?.chatwootMessageId)) {
+            this.logger.verbose(
+              `Skipping duplicate Chatwoot message for WhatsApp id ${body.key.id} (chatwootMessageId already set)`,
+            );
+            return;
+          }
+        }
+
         if (body.message?.ephemeralMessage?.message) {
           body.message = {
             ...body.message?.ephemeralMessage?.message,
@@ -2153,10 +2254,29 @@ export class ChatwootService {
           }
 
           if (!nameFile) {
-            nameFile = `${Math.random().toString(36).substring(7)}.${mimeTypes.extension(downloadBase64.mimetype) || ''}`;
+            const bareMime = String(downloadBase64?.mimetype || '')
+              .split(';')[0]
+              .trim();
+            nameFile = `${Math.random().toString(36).substring(7)}.${mimeTypes.extension(bareMime) || ''}`;
           }
 
-          const fileData = Buffer.from(downloadBase64.base64, 'base64');
+          let fileData: Buffer = Buffer.from(downloadBase64.base64, 'base64');
+          let uploadContentType: string | undefined;
+          const audioMessage = body?.message?.audioMessage || body?.message?.viewOnceMessageV2?.message?.audioMessage;
+
+          if (audioMessage) {
+            const uploaded = await buildIncomingChatwootAudioUpload({
+              transcodeEnabled: this.configService.get<Chatwoot>('CHATWOOT').VOICE_TRANSCODE !== false,
+              ptt: audioMessage.ptt === true || audioMessage.ptt === 1,
+              mimetype: audioMessage.mimetype || downloadBase64?.mimetype || '',
+              filename: nameFile,
+              messageId: body?.key?.id,
+              buffer: fileData,
+            });
+            fileData = uploaded.buffer;
+            nameFile = uploaded.filename;
+            uploadContentType = uploaded.contentType || undefined;
+          }
 
           const fileStream = new Readable();
           fileStream._read = () => {};
@@ -2191,6 +2311,7 @@ export class ChatwootService {
               body,
               'WAID:' + body.key.id,
               quotedMsg,
+              uploadContentType,
             );
 
             if (!send) {
@@ -2210,6 +2331,7 @@ export class ChatwootService {
               body,
               'WAID:' + body.key.id,
               quotedMsg,
+              uploadContentType,
             );
 
             if (!send) {
