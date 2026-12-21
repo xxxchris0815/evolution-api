@@ -1,0 +1,313 @@
+openapi: 3.0.3
+info:
+  title: Evolution API — Baileys 7.2.4 features and 2.4.0 cherry-picks
+  version: 2.3.7
+  description: >
+    Scheduled messages, WhatsApp usernames, poll votes, event RSVPs, catalog
+    products and contact updates. All routes require the `apikey` header.
+servers:
+  - url: /
+paths:
+  /message/sendScheduled/{instanceName}:
+    post:
+      operationId: sendScheduledMessage
+      summary: Schedule a text, image or video message
+      tags: [Message]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendScheduled'
+            examples:
+              text:
+                value:
+                  number: "5511999999999"
+                  text: See you tomorrow
+                  scheduledTimestamp: "2027-01-10T15:00:00Z"
+      responses:
+        '201':
+          description: Scheduled message accepted by Baileys
+        '400':
+          description: Validation error
+  /message/cancelScheduled/{instanceName}:
+    post:
+      operationId: cancelScheduledMessage
+      summary: Cancel a message scheduled by this socket
+      tags: [Message]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelScheduled'
+      responses:
+        '201':
+          description: Unschedule protocol sent
+        '400':
+          description: Unknown or already posted scheduled message
+  /message/sendPollVote/{instanceName}:
+    post:
+      operationId: sendPollVote
+      summary: Vote on an existing WhatsApp poll
+      tags: [Message]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendPollVote'
+      responses:
+        '201':
+          description: Encrypted poll vote relayed
+  /message/sendEventResponse/{instanceName}:
+    post:
+      operationId: sendEventResponse
+      summary: RSVP to an existing WhatsApp Event
+      tags: [Message]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendEventResponse'
+      responses:
+        '201':
+          description: Encrypted event response relayed
+  /message/sendProduct/{instanceName}:
+    post:
+      operationId: sendProduct
+      summary: Send a WhatsApp catalog product
+      tags: [Message]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendProduct'
+      responses:
+        '201':
+          description: Product message sent
+  /chat/updateContact/{instanceName}:
+    post:
+      operationId: updateContact
+      summary: Update a contact in the WhatsApp address book
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateContact'
+      responses:
+        '200':
+          description: Contact updated
+  /chat/resolveUsername/{instanceName}:
+    post:
+      operationId: resolveUsername
+      summary: Resolve a WhatsApp username to a LID
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              properties:
+                username: { type: string }
+                key: { type: string, description: Username key when the account requires one }
+      responses:
+        '200':
+          description: Resolved LID, keyRequired, or not found
+  /chat/checkUsername/{instanceName}:
+    post:
+      operationId: checkUsername
+      summary: Check whether a username is available
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              properties:
+                username: { type: string }
+      responses:
+        '200':
+          description: Availability and suggestions
+  /chat/username/{instanceName}:
+    get:
+      operationId: getOwnUsername
+      summary: Read this instance username, state and username key
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200':
+          description: UsernameInfo from Baileys
+  /chat/updateUsername/{instanceName}:
+    post:
+      operationId: updateOwnUsername
+      summary: Set or remove this instance username
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: { type: string }
+                remove: { type: boolean }
+      responses:
+        '200':
+          description: Username updated
+  /chat/updateUsernameKey/{instanceName}:
+    post:
+      operationId: updateOwnUsernameKey
+      summary: Set or remove the username key
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                key: { type: string }
+                remove: { type: boolean }
+      responses:
+        '200':
+          description: Username key updated
+  /chat/fetchUsernames/{instanceName}:
+    post:
+      operationId: fetchUsernames
+      summary: Fetch usernames for phone, LID or username identifiers
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [numbers]
+              properties:
+                numbers:
+                  type: array
+                  items: { type: string }
+      responses:
+        '200':
+          description: Username list
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: apikey
+  parameters:
+    instanceName:
+      name: instanceName
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    MessageKey:
+      type: object
+      required: [id, remoteJid]
+      properties:
+        id: { type: string }
+        remoteJid: { type: string }
+        fromMe: { type: boolean }
+        participant: { type: string }
+    SendScheduled:
+      type: object
+      required: [number, scheduledTimestamp]
+      properties:
+        number: { type: string }
+        scheduledTimestamp:
+          oneOf:
+            - type: string
+            - type: number
+        text: { type: string }
+        mediatype: { type: string, enum: [image, video] }
+        media: { type: string }
+        caption: { type: string }
+        gifPlayback: { type: boolean }
+    CancelScheduled:
+      type: object
+      required: [key]
+      properties:
+        number: { type: string }
+        key: { $ref: '#/components/schemas/MessageKey' }
+    SendPollVote:
+      type: object
+      required: [key, options]
+      properties:
+        key: { $ref: '#/components/schemas/MessageKey' }
+        options:
+          type: array
+          items: { type: string }
+        jidMode: { type: string, enum: [auto, lid, pn] }
+    SendEventResponse:
+      type: object
+      required: [key, response]
+      properties:
+        key: { $ref: '#/components/schemas/MessageKey' }
+        response: { type: string, enum: [going, maybe, not_going] }
+        extraGuestCount: { type: integer }
+        jidMode: { type: string, enum: [auto, lid, pn] }
+    SendProduct:
+      type: object
+      required: [number, productId, businessOwnerJid, productImage]
+      properties:
+        number: { type: string }
+        productId: { type: string }
+        businessOwnerJid: { type: string }
+        productImage: { type: string }
+        title: { type: string }
+        caption: { type: string }
+    UpdateContact:
+      type: object
+      required: [number, fullName]
+      properties:
+        number: { type: string }
+        fullName: { type: string }
+        firstName: { type: string }
+        saveOnPrimaryAddressbook: { type: boolean }

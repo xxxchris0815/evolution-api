@@ -2,7 +2,9 @@ import { RouterBroker } from '@api/abstract/abstract.router';
 import {
   ArchiveChatDto,
   BlockUserDto,
+  CheckUsernameDto,
   DeleteMessage,
+  FetchUsernamesDto,
   getBase64FromMediaMessageDto,
   MarkChatUnreadDto,
   NumberDto,
@@ -11,8 +13,12 @@ import {
   ProfilePictureDto,
   ProfileStatusDto,
   ReadMessageDto,
+  ResolveUsernameDto,
   SendPresenceDto,
+  UpdateContactDto,
   UpdateMessageDto,
+  UpdateUsernameDto,
+  UpdateUsernameKeyDto,
   WhatsAppNumberDto,
 } from '@api/dto/chat.dto';
 import { InstanceDto } from '@api/dto/instance.dto';
@@ -22,8 +28,10 @@ import { Contact, Message, MessageUpdate } from '@prisma/client';
 import {
   archiveChatSchema,
   blockUserSchema,
+  checkUsernameSchema,
   contactValidateSchema,
   deleteMessageSchema,
+  fetchUsernamesSchema,
   markChatUnreadSchema,
   messageUpSchema,
   messageValidateSchema,
@@ -34,7 +42,11 @@ import {
   profileSchema,
   profileStatusSchema,
   readMessageSchema,
+  resolveUsernameSchema,
+  updateContactSchema,
   updateMessageSchema,
+  updateUsernameKeySchema,
+  updateUsernameSchema,
   whatsappNumberSchema,
 } from '@validate/validate.schema';
 import { RequestHandler, Router } from 'express';
@@ -281,6 +293,72 @@ export class ChatRouter extends RouterBroker {
         });
 
         return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('updateContact'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<UpdateContactDto>({
+          request: req,
+          schema: updateContactSchema,
+          ClassRef: UpdateContactDto,
+          execute: (instance, data) => chatController.updateContact(instance, data),
+        });
+
+        return res.status(HttpStatus.OK).json(response);
+      })
+      .post(this.routerPath('resolveUsername'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<ResolveUsernameDto>({
+          request: req,
+          schema: resolveUsernameSchema,
+          ClassRef: ResolveUsernameDto,
+          execute: (instance, data) => chatController.resolveUsername(instance, data),
+        });
+
+        return res.status(HttpStatus.OK).json(response);
+      })
+      .post(this.routerPath('checkUsername'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<CheckUsernameDto>({
+          request: req,
+          schema: checkUsernameSchema,
+          ClassRef: CheckUsernameDto,
+          execute: (instance, data) => chatController.checkUsername(instance, data),
+        });
+
+        return res.status(HttpStatus.OK).json(response);
+      })
+      .get(this.routerPath('username'), ...guards, async (req, res) => {
+        const instance = req.params as unknown as InstanceDto;
+        const response = await chatController.fetchUsername(instance);
+
+        return res.status(HttpStatus.OK).json(response);
+      })
+      .post(this.routerPath('updateUsername'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<UpdateUsernameDto>({
+          request: req,
+          schema: updateUsernameSchema,
+          ClassRef: UpdateUsernameDto,
+          execute: (instance, data) => chatController.updateUsername(instance, data),
+        });
+
+        return res.status(HttpStatus.OK).json(response);
+      })
+      .post(this.routerPath('updateUsernameKey'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<UpdateUsernameKeyDto>({
+          request: req,
+          schema: updateUsernameKeySchema,
+          ClassRef: UpdateUsernameKeyDto,
+          execute: (instance, data) => chatController.updateUsernameKey(instance, data),
+        });
+
+        return res.status(HttpStatus.OK).json(response);
+      })
+      .post(this.routerPath('fetchUsernames'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<FetchUsernamesDto>({
+          request: req,
+          schema: fetchUsernamesSchema,
+          ClassRef: FetchUsernamesDto,
+          execute: (instance, data) => chatController.fetchUsernames(instance, data),
+        });
+
+        return res.status(HttpStatus.OK).json(response);
       });
   }
 

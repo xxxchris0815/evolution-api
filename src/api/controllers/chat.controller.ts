@@ -1,7 +1,9 @@
 import {
   ArchiveChatDto,
   BlockUserDto,
+  CheckUsernameDto,
   DeleteMessage,
+  FetchUsernamesDto,
   getBase64FromMediaMessageDto,
   MarkChatUnreadDto,
   NumberDto,
@@ -10,14 +12,19 @@ import {
   ProfilePictureDto,
   ProfileStatusDto,
   ReadMessageDto,
+  ResolveUsernameDto,
   SendPresenceDto,
+  UpdateContactDto,
   UpdateMessageDto,
+  UpdateUsernameDto,
+  UpdateUsernameKeyDto,
   WhatsAppNumberDto,
 } from '@api/dto/chat.dto';
 import { InstanceDto } from '@api/dto/instance.dto';
 import { Query } from '@api/repository/repository.service';
 import { WAMonitoringService } from '@api/services/monitor.service';
 import { Contact, Message, MessageUpdate } from '@prisma/client';
+import { assertPublicMediaUrl } from '@utils/outboundAddress';
 
 export class ChatController {
   constructor(private readonly waMonitor: WAMonitoringService) {}
@@ -99,7 +106,36 @@ export class ChatController {
   }
 
   public async updateProfilePicture({ instanceName }: InstanceDto, data: ProfilePictureDto) {
+    await assertPublicMediaUrl(data.picture);
     return await this.waMonitor.waInstances[instanceName].updateProfilePicture(data.picture);
+  }
+
+  public async updateContact({ instanceName }: InstanceDto, data: UpdateContactDto) {
+    return await this.waMonitor.waInstances[instanceName].updateContact(data);
+  }
+
+  public async resolveUsername({ instanceName }: InstanceDto, data: ResolveUsernameDto) {
+    return await this.waMonitor.waInstances[instanceName].resolveUsername(data);
+  }
+
+  public async checkUsername({ instanceName }: InstanceDto, data: CheckUsernameDto) {
+    return await this.waMonitor.waInstances[instanceName].checkUsername(data);
+  }
+
+  public async fetchUsername({ instanceName }: InstanceDto) {
+    return await this.waMonitor.waInstances[instanceName].fetchOwnUsername();
+  }
+
+  public async updateUsername({ instanceName }: InstanceDto, data: UpdateUsernameDto) {
+    return await this.waMonitor.waInstances[instanceName].updateOwnUsername(data);
+  }
+
+  public async updateUsernameKey({ instanceName }: InstanceDto, data: UpdateUsernameKeyDto) {
+    return await this.waMonitor.waInstances[instanceName].updateOwnUsernameKey(data);
+  }
+
+  public async fetchUsernames({ instanceName }: InstanceDto, data: FetchUsernamesDto) {
+    return await this.waMonitor.waInstances[instanceName].fetchUsernames(data);
   }
 
   public async removeProfilePicture({ instanceName }: InstanceDto) {

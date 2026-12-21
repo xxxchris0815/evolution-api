@@ -316,3 +316,69 @@ export const profileSchema: JSONSchema7 = {
     isBusiness: { type: 'boolean' },
   },
 };
+
+export const updateContactSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    number: { type: 'string' },
+    fullName: { type: 'string' },
+    firstName: { type: 'string' },
+    saveOnPrimaryAddressbook: { type: 'boolean' },
+  },
+  required: ['number', 'fullName'],
+  ...isNotEmpty('number', 'fullName'),
+};
+
+export const resolveUsernameSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    username: { type: 'string' },
+    key: { type: 'string' },
+  },
+  required: ['username'],
+  ...isNotEmpty('username'),
+};
+
+export const checkUsernameSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    username: { type: 'string' },
+  },
+  required: ['username'],
+  ...isNotEmpty('username'),
+};
+
+export const updateUsernameSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    username: { type: 'string' },
+    remove: { type: 'boolean' },
+  },
+};
+
+export const updateUsernameKeySchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    key: { type: 'string' },
+    remove: { type: 'boolean' },
+  },
+};
+
+export const fetchUsernamesSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    numbers: {
+      type: 'array',
+      minItems: 1,
+      uniqueItems: true,
+      items: { type: 'string' },
+    },
+  },
+  required: ['numbers'],
+};

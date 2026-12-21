@@ -4,6 +4,7 @@ import { WAMonitoringService } from '@api/services/monitor.service';
 import { CreateQueueCommand, DeleteQueueCommand, ListQueuesCommand, SQS } from '@aws-sdk/client-sqs';
 import { configService, HttpServer, Log, S3, Sqs } from '@config/env.config';
 import { Logger } from '@config/logger.config';
+import { eventListIncludes } from '@utils/eventName';
 
 import { EmitData, EventController, EventControllerInterface } from '../event.controller';
 import { EventDto } from '../event.dto';
@@ -59,6 +60,8 @@ export class SqsController extends EventController implements EventControllerInt
     } else {
       if (0 === data[this.name].events.length) {
         data[this.name].events = EventController.events;
+      } else {
+        data[this.name].events = EventController.normalizeEvents(data[this.name].events);
       }
     }
 
@@ -119,7 +122,7 @@ export class SqsController extends EventController implements EventControllerInt
         }
       }
 
-      if (Array.isArray(sqsEvents) && sqsEvents.includes(we)) {
+      if (eventListIncludes(sqsEvents, we)) {
         const prefixName = sqsConfig.GLOBAL_ENABLED ? sqsConfig.GLOBAL_PREFIX_NAME : instanceName;
         const eventFormatted =
           sqsConfig.GLOBAL_ENABLED && sqsConfig.GLOBAL_FORCE_SINGLE_QUEUE

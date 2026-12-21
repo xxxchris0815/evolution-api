@@ -4,6 +4,7 @@ import { WAMonitoringService } from '@api/services/monitor.service';
 import { wa } from '@api/types/wa.types';
 import { configService, Log, Pusher as ConfigPusher } from '@config/env.config';
 import { Logger } from '@config/logger.config';
+import { eventListIncludes } from '@utils/eventName';
 import Pusher from 'pusher';
 
 import { EmitData, EventController, EventControllerInterface } from '../event.controller';
@@ -70,6 +71,8 @@ export class PusherController extends EventController implements EventController
       data.pusher.events = [];
     } else if (data.pusher.events.length === 0) {
       data.pusher.events = EventController.events;
+    } else {
+      data.pusher.events = EventController.normalizeEvents(data.pusher.events);
     }
     const instance = await this.prisma.pusher.upsert({
       where: {
@@ -162,7 +165,7 @@ export class PusherController extends EventController implements EventController
     }
     if (local && instance && instance.enabled) {
       const pusherLocalEvents = instance.events;
-      if (Array.isArray(pusherLocalEvents) && pusherLocalEvents.includes(we)) {
+      if (eventListIncludes(pusherLocalEvents, we)) {
         if (enabledLog) {
           this.logger.log({
             local: `${origin}.sendData-Pusher`,

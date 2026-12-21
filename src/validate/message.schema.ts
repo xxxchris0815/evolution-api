@@ -102,6 +102,9 @@ export const mediaMessageSchema: JSONSchema7 = {
     media: { type: 'string' },
     fileName: { type: 'string' },
     caption: { type: 'string' },
+    gifPlayback: {
+      oneOf: [{ type: 'boolean' }, { type: 'string', enum: ['true', 'false'] }],
+    },
     delay: {
       type: 'integer',
       description: 'Enter a value in milliseconds',
@@ -515,4 +518,103 @@ export const buttonsMessageSchema: JSONSchema7 = {
     },
   },
   required: ['number'],
+};
+
+const messageKeySchema: JSONSchema7 = {
+  type: 'object',
+  properties: {
+    id: { type: 'string' },
+    remoteJid: { type: 'string' },
+    fromMe: { type: 'boolean', enum: [true, false] },
+    participant: { type: 'string' },
+  },
+  required: ['id', 'remoteJid'],
+  ...isNotEmpty('id', 'remoteJid'),
+};
+
+export const pollVoteMessageSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    key: messageKeySchema,
+    options: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 12 },
+    jidMode: { type: 'string', enum: ['auto', 'lid', 'pn'] },
+  },
+  required: ['key', 'options'],
+};
+
+export const eventResponseMessageSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    key: messageKeySchema,
+    response: { type: 'string', enum: ['going', 'maybe', 'not_going'] },
+    extraGuestCount: { type: 'integer', minimum: 0, maximum: 50 },
+    jidMode: { type: 'string', enum: ['auto', 'lid', 'pn'] },
+  },
+  required: ['key', 'response'],
+};
+
+export const productMessageSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    number: { ...numberDefinition },
+    productId: { type: 'string', minLength: 1 },
+    businessOwnerJid: {
+      type: 'string',
+      pattern: '^[0-9]+@s[.]whatsapp[.]net$',
+      description: '"businessOwnerJid" must look like "<phone>@s.whatsapp.net"',
+    },
+    productImage: { type: 'string', minLength: 1 },
+    retailerId: { type: 'string' },
+    title: { type: 'string' },
+    description: { type: 'string' },
+    currencyCode: { type: 'string', minLength: 3, maxLength: 3 },
+    priceAmount1000: { type: 'integer', minimum: 0 },
+    url: { type: 'string' },
+    productImageCount: { type: 'integer', minimum: 1 },
+    caption: { type: 'string' },
+    delay: { type: 'integer', description: 'Enter a value in milliseconds' },
+    quoted: { ...quotedOptionsSchema },
+  },
+  required: ['number', 'productId', 'businessOwnerJid', 'productImage'],
+  ...isNotEmpty('number', 'productId', 'businessOwnerJid', 'productImage'),
+};
+
+export const scheduledMessageSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    number: { ...numberDefinition },
+    scheduledTimestamp: {
+      oneOf: [
+        { type: 'string', minLength: 1, description: 'ISO-8601 date-time or unix seconds' },
+        { type: 'number', description: 'Unix seconds, or milliseconds when greater than 1e12' },
+      ],
+    },
+    text: { type: 'string', minLength: 1 },
+    mediatype: { type: 'string', enum: ['image', 'video'] },
+    media: { type: 'string' },
+    mimetype: { type: 'string' },
+    caption: { type: 'string' },
+    fileName: { type: 'string' },
+    gifPlayback: {
+      oneOf: [{ type: 'boolean' }, { type: 'string', enum: ['true', 'false'] }],
+    },
+    delay: { type: 'integer' },
+    quoted: { ...quotedOptionsSchema },
+  },
+  required: ['number', 'scheduledTimestamp'],
+  ...isNotEmpty('number'),
+};
+
+export const cancelScheduledMessageSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    number: { type: 'string' },
+    key: messageKeySchema,
+  },
+  required: ['key'],
 };
