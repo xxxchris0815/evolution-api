@@ -40,6 +40,7 @@ import {
   SendAudioDto,
   SendButtonsDto,
   SendContactDto,
+  SendEventDto,
   SendListDto,
   SendLocationDto,
   SendMediaDto,
@@ -90,6 +91,17 @@ import { normalizeStatusMediaContent } from '@utils/statusMediaContent';
 import useMultiFileAuthStatePrisma from '@utils/use-multi-file-auth-state-prisma';
 import { AuthStateProvider } from '@utils/use-multi-file-auth-state-provider-files';
 import { useMultiFileAuthStateRedisDb } from '@utils/use-multi-file-auth-state-redis-db';
+import {
+  buildWhatsAppEventContent,
+  extractEditedEventMessage,
+  isSkippableEventAddon,
+  mergeEventResponses,
+  normalizeEventResponseList,
+  normalizeIncomingEventMessage,
+  readStoredEventResponses,
+  shouldForwardAsRawProto,
+  summarizeEventResponses,
+} from '@utils/whatsappEvent';
 import axios from 'axios';
 import makeWASocket, {
   AnyMessageContent,
@@ -1172,6 +1184,13 @@ export class BaileysStartupService extends ChannelStartupService {
             continue;
           }
 
+          // Encrypted event RSVPs and event edits are decrypted by Baileys and
+          // emitted on messages.update. Persisting the ciphertext creates a
+          // duplicate message with no readable payload.
+          if (isSkippableEventAddon(getContentType(received.message))) {
+            continue;
+          }
+
           if (Long.isLong(received.messageTimestamp)) {
             received.messageTimestamp = received.messageTimestamp?.toNumber();
           }
@@ -1616,6 +1635,11 @@ export class BaileysStartupService extends ChannelStartupService {
             }
           }
 
+          const eventResponseUpdates = update.eventResponses?.length
+            ? normalizeEventResponseList(update.eventResponses, this.instance.wuid)
+            : undefined;
+          const editedEvent = extractEditedEventMessage(update.message);
+
           const message: any = {
             keyId: key.id,
             remoteJid: key?.remoteJid,
@@ -1623,6 +1647,8 @@ export class BaileysStartupService extends ChannelStartupService {
             participant: key?.participant,
             status: status[update.status] ?? 'SERVER_ACK',
             pollUpdates,
+            ...(eventResponseUpdates ? { eventResponseUpdates } : {}),
+            ...(editedEvent ? { eventMessage: editedEvent } : {}),
             instanceId: this.instanceId,
           };
 
@@ -1652,6 +1678,13 @@ export class BaileysStartupService extends ChannelStartupService {
             findMessage = messages[0] || null;
 
             if (!findMessage?.id) {
+              if (eventResponseUpdates) {
+                message.eventResponses = summarizeEventResponses(eventResponseUpdates);
+                this.sendDataWebhook(Events.MESSAGES_UPDATE, message);
+              } else if (editedEvent) {
+                this.sendDataWebhook(Events.MESSAGES_UPDATE, message);
+              }
+
               this.logger.warn(`Original message not found for update. Skipping. Key: ${JSON.stringify(key)}`);
               continue;
             }
@@ -1705,11 +1738,49 @@ export class BaileysStartupService extends ChannelStartupService {
             }
           }
 
+          if (eventResponseUpdates || editedEvent) {
+            const previousResponses = readStoredEventResponses(findMessage?.message);
+            const mergedEventResponses = eventResponseUpdates
+              ? mergeEventResponses(previousResponses, eventResponseUpdates)
+              : previousResponses;
+
+            if (eventResponseUpdates) {
+              message.eventResponses = summarizeEventResponses(mergedEventResponses);
+            }
+
+            if (findMessage?.id && (eventResponseUpdates || editedEvent)) {
+              const currentMessage =
+                findMessage.message && typeof findMessage.message === 'object' ? { ...findMessage.message } : {};
+
+              if (editedEvent) {
+                currentMessage.eventMessage = {
+                  ...(currentMessage.eventMessage || {}),
+                  ...editedEvent,
+                };
+              }
+
+              if (eventResponseUpdates) {
+                currentMessage.eventResponses = mergedEventResponses;
+              }
+
+              await this.prismaRepository.message.update({
+                where: { id: findMessage.id },
+                data: {
+                  message: currentMessage,
+                  ...(editedEvent ? { status: 'EDITED' } : {}),
+                },
+              });
+            }
+          }
+
           this.sendDataWebhook(Events.MESSAGES_UPDATE, message);
 
           if (this.configService.get<Database>('DATABASE').SAVE_DATA.MESSAGE_UPDATE) {
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { message: _msg, ...messageData } = message;
+            const messageData = { ...message };
+            // Webhook-only fields. eventResponses (the aggregate) stays on MessageUpdate.
+            delete messageData.message;
+            delete messageData.eventResponseUpdates;
+            delete messageData.eventMessage;
             await this.prismaRepository.messageUpdate.create({ data: messageData });
           }
 
@@ -2213,7 +2284,7 @@ export class BaileysStartupService extends ChannelStartupService {
       );
     }
 
-    if (!message['audio'] && !message['poll'] && !message['sticker'] && sender != 'status@broadcast') {
+    if (shouldForwardAsRawProto(message, sender)) {
       return await this.client.sendMessage(
         sender,
         {
@@ -2746,6 +2817,24 @@ export class BaileysStartupService extends ChannelStartupService {
         mentioned: data?.mentioned,
       },
     );
+  }
+
+  /**
+   * Create, update or cancel a WhatsApp Event in a 1:1 chat or group.
+   * Baileys generates the call link when `call` / `callLink` is `audio` or `video`.
+   * Pass `key` to edit the original event; `isCanceled: true` cancels it.
+   */
+  public async eventMessage(data: SendEventDto) {
+    const content = buildWhatsAppEventContent(data);
+
+    return await this.sendMessageWithTyping(data.number, content, {
+      delay: data?.delay,
+      presence: 'composing',
+      quoted: data?.quoted,
+      linkPreview: data?.linkPreview,
+      mentionsEveryOne: data?.mentionsEveryOne,
+      mentioned: data?.mentioned,
+    });
   }
 
   private async resolveStatusJidList(status: Pick<StatusMessage, 'allContacts' | 'statusJidList'>): Promise<string[]> {
@@ -4798,6 +4887,10 @@ export class BaileysStartupService extends ChannelStartupService {
       messageRaw.messageType = 'documentMessage';
       messageRaw.message.documentMessage = messageRaw.message.documentWithCaptionMessage.message.documentMessage;
       delete messageRaw.message.documentWithCaptionMessage;
+    }
+
+    if (messageRaw.message?.eventMessage) {
+      messageRaw.message.eventMessage = normalizeIncomingEventMessage(messageRaw.message.eventMessage);
     }
 
     const quotedMessage = messageRaw?.contextInfo?.quotedMessage;

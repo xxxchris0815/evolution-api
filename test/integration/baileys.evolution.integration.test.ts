@@ -51,7 +51,7 @@ describe('Baileys ↔ Evolution integration', () => {
     assert.ok(config.auth?.creds);
     assert.ok(config.auth?.keys);
     assert.equal(typeof config.getMessage, 'function');
-    assert.equal(getBaileysPackageVersion().startsWith('7.0.0-rc'), true);
+    assert.equal(getBaileysPackageVersion().startsWith('7.2.'), true);
 
     // Signal key store factory from Baileys remains callable with Evolution auth keys
     const store = makeCacheableSignalKeyStore(keys as any, P({ level: 'silent' }) as any);

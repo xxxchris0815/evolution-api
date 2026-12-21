@@ -71,6 +71,44 @@ export class SendPollDto extends Metadata {
   messageSecret?: Uint8Array;
 }
 
+export class EventLocation {
+  latitude: number;
+  longitude: number;
+  name?: string;
+  address?: string;
+}
+
+/**
+ * Key of an existing WhatsApp Event. Sending it again with this key edits
+ * that event. Set `isCanceled` to cancel it.
+ */
+export class EventMessageKey {
+  id: string;
+  remoteJid: string;
+  fromMe: boolean;
+  participant?: string;
+}
+
+/**
+ * WhatsApp Event (Baileys `event` message) for 1:1 chats and groups.
+ * `call` / `callLink` are `audio` or `video`; Baileys creates the join link.
+ */
+export class SendEventDto extends Metadata {
+  name: string;
+  description?: string;
+  /** ISO-8601 string or unix seconds (milliseconds accepted when > 1e12). */
+  startTime: string | number;
+  endTime?: string | number;
+  location?: EventLocation;
+  call?: 'audio' | 'video';
+  callLink?: 'audio' | 'video';
+  extraGuestsAllowed?: boolean;
+  isCanceled?: boolean;
+  isCancelled?: boolean;
+  isScheduleCall?: boolean;
+  key?: EventMessageKey;
+}
+
 export type MediaType = 'image' | 'document' | 'video' | 'audio' | 'ptv';
 
 export class SendMediaDto extends Metadata {

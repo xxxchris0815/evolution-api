@@ -187,6 +187,7 @@ model MessageUpdate {
   fromMe      Boolean  @db.Boolean
   participant String?  @db.VarChar(100)
   pollUpdates Json?    @db.JsonB
+  eventResponses Json? @db.JsonB
   status      String   @db.VarChar(30)
   Message     Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
   messageId   String

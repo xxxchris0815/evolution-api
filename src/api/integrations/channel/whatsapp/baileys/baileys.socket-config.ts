@@ -27,7 +27,7 @@ export type BuildBaileysSocketConfigInput = {
 
 /**
  * Shared Baileys 7.x socket defaults used by Evolution's WhatsApp Web channel.
- * Keeps retry / timeout / history settings aligned with WhiskeySockets rc14+.
+ * Keeps retry / timeout / history settings aligned with WhiskeySockets Baileys 7.2+.
  */
 export function buildBaileysSocketConfig(input: BuildBaileysSocketConfigInput): UserFacingSocketConfig {
   const {

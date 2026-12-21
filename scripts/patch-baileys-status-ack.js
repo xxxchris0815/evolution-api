@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 /**
- * Patch Baileys 7.0.0-rc14 to ACK top-level WhatsApp <status> stanzas.
+ * Patch Baileys builds that still drop top-level WhatsApp <status> stanzas.
  *
  * Upstream bug: WhiskeySockets/Baileys#2858
- * Upstream fix (unreleased): PR #2883 / #2866
+ * Upstream fix: PR #2883 / #2866, shipped in Baileys 7.0.0+ (present in 7.2.4).
  *
- * Without this, WhatsApp closes the stream ~50 minutes after an unacked
+ * Without an ACK, WhatsApp closes the stream ~50 minutes after an unacked
  * status with: stream:error → ack class="status". Evolution reconnects and
  * looks "open", but inbound delivery can stall until a hard restart.
  *
- * Safe no-op when baileys is missing or already patched.
+ * Baileys 7.2.4 already registers CB:status and handles the stanza. This
+ * script leaves those builds untouched and still patches the rc14 layout.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,9 +26,17 @@ const TARGET = path.join(
   'messages-recv.js',
 );
 
+function upstreamHandlesStatus(source) {
+  return source.includes("ws.on('CB:status'") && source.includes("['status', handleStatus]");
+}
+
 function patchSource(source) {
   if (source.includes(MARKER)) {
     return { source, changed: false, reason: 'already-patched' };
+  }
+
+  if (upstreamHandlesStatus(source)) {
+    return { source, changed: false, reason: 'upstream-fixed' };
   }
 
   const offlineNeedle = `    const offlineNodeProcessor = makeOfflineNodeProcessor(new Map([
@@ -98,6 +107,11 @@ function main() {
   if (!result.changed) {
     if (result.reason === 'already-patched') {
       console.log('[patch-baileys-status-ack] already applied');
+      process.exit(0);
+    }
+
+    if (result.reason === 'upstream-fixed') {
+      console.log('[patch-baileys-status-ack] upstream Baileys already ACKs CB:status; skipping');
       process.exit(0);
     }
 

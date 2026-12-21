@@ -9,7 +9,7 @@ import type { LabelAssociation as BaileysLabelAssociation } from 'baileys/lib/Ty
 export type { BaileysLabel, BaileysLabelAssociation };
 
 /** Minimum supported Baileys release for this Evolution fork. */
-export const BAILEYS_MIN_VERSION = '7.0.0-rc14';
+export const BAILEYS_MIN_VERSION = '7.2.4';
 
 export function getBaileysPackageVersion(): string {
   try {
@@ -37,7 +37,7 @@ export function isPhoneNumberJid(jid?: string | null): boolean {
 
 /**
  * Resolve WhatsApp Web browser fingerprint for Baileys socket config.
- * Prefer `Browsers.android` when configured so view-once media can be received (Baileys rc14+).
+ * Prefer `Browsers.android` when configured so view-once media can be received (Baileys 7.x).
  */
 export function resolveBaileysBrowser(client: string, name: string): WABrowserDescription {
   const clientNorm = (client || '').trim().toLowerCase();
