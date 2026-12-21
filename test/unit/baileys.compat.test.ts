@@ -13,12 +13,22 @@ import {
 } from '../../src/api/integrations/channel/whatsapp/baileys';
 
 describe('Baileys compatibility module (unit)', () => {
-  it('resolves installed Baileys package to minimum supported rc14+', () => {
+  it('resolves installed Baileys package to minimum supported 7.2.4+', () => {
     const version = getBaileysPackageVersion();
-    assert.match(version, /^7\.0\.0-rc\d+$/);
-    const installedRc = Number(version.replace(/^7\.0\.0-rc\.?/, ''));
-    const minRc = Number(BAILEYS_MIN_VERSION.replace(/^7\.0\.0-rc\.?/, ''));
-    assert.ok(installedRc >= minRc, `expected >= ${BAILEYS_MIN_VERSION}, got ${version}`);
+    assert.match(version, /^\d+\.\d+\.\d+$/);
+    const isAtLeast = (current: string, minimum: string) => {
+      const left = current.split('.').map((part) => Number(part));
+      const right = minimum.split('.').map((part) => Number(part));
+      const length = Math.max(left.length, right.length);
+      for (let index = 0; index < length; index++) {
+        const installedPart = left[index] ?? 0;
+        const minimumPart = right[index] ?? 0;
+        if (installedPart > minimumPart) return true;
+        if (installedPart < minimumPart) return false;
+      }
+      return true;
+    };
+    assert.equal(isAtLeast(version, BAILEYS_MIN_VERSION), true, `expected >= ${BAILEYS_MIN_VERSION}, got ${version}`);
   });
 
   it('classifies PN vs LID JIDs using Baileys isPnUser', () => {

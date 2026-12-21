@@ -37,3 +37,22 @@ test('patch-baileys-status-ack fails closed when anchors are missing', () => {
   assert.equal(result.changed, false);
   assert.equal(result.reason, 'offline-map-anchor-missing');
 });
+
+test('patch-baileys-status-ack leaves Baileys 7.2.4 status handling untouched', () => {
+  const upstream = `    const handleStatus = async (node) => {
+        await handleMessage(node);
+    };
+    const offlineNodeProcessor = makeOfflineNodeProcessor(new Map([
+        ['message', handleMessage],
+        ['status', handleStatus],
+        ['call', handleCall]
+    ]), {});
+    ws.on('CB:status', async (node) => {
+        await processNode('status', node, 'processing status', handleStatus);
+    });
+`;
+  const result = patchSource(upstream);
+  assert.equal(result.changed, false);
+  assert.equal(result.reason, 'upstream-fixed');
+  assert.equal(result.source, upstream);
+});

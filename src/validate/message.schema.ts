@@ -340,6 +340,75 @@ export const pollMessageSchema: JSONSchema7 = {
   required: ['number', 'name', 'selectableCount', 'values'],
 };
 
+const eventTimeDefinition: JSONSchema7Definition = {
+  oneOf: [
+    { type: 'string', minLength: 1, description: 'ISO-8601 date-time' },
+    { type: 'number', description: 'Unix seconds, or milliseconds when greater than 1e12' },
+  ],
+};
+
+const eventCallDefinition: JSONSchema7Definition = {
+  type: 'string',
+  enum: ['audio', 'video'],
+  description: 'Baileys creates the WhatsApp call link. A raw URL is not accepted.',
+};
+
+export const eventMessageSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    number: { ...numberDefinition },
+    name: { type: 'string', minLength: 1 },
+    description: { type: 'string' },
+    startTime: eventTimeDefinition,
+    endTime: eventTimeDefinition,
+    location: {
+      type: 'object',
+      properties: {
+        latitude: { type: 'number' },
+        longitude: { type: 'number' },
+        name: { type: 'string' },
+        address: { type: 'string' },
+      },
+      required: ['latitude', 'longitude'],
+    },
+    call: eventCallDefinition,
+    callLink: eventCallDefinition,
+    extraGuestsAllowed: { type: 'boolean' },
+    isCanceled: { type: 'boolean' },
+    isCancelled: { type: 'boolean' },
+    isScheduleCall: { type: 'boolean' },
+    key: {
+      type: 'object',
+      description: 'Original event key. Required only when editing or canceling an existing event.',
+      properties: {
+        id: { type: 'string', minLength: 1 },
+        remoteJid: { type: 'string', minLength: 1 },
+        fromMe: { type: 'boolean' },
+        participant: { type: 'string' },
+      },
+      required: ['id', 'remoteJid', 'fromMe'],
+    },
+    delay: {
+      type: 'integer',
+      description: 'Enter a value in milliseconds',
+    },
+    quoted: { ...quotedOptionsSchema },
+    mentioned: {
+      type: 'array',
+      minItems: 1,
+      uniqueItems: true,
+      items: {
+        type: 'string',
+        pattern: '^\\d+',
+        description: '"mentioned" must be an array of numeric strings',
+      },
+    },
+  },
+  required: ['number', 'name', 'startTime'],
+  ...isNotEmpty('number', 'name'),
+};
+
 export const listMessageSchema: JSONSchema7 = {
   $id: v4(),
   type: 'object',

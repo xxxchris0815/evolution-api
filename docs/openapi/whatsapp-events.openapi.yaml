@@ -1,0 +1,223 @@
+openapi: 3.0.3
+info:
+  title: Evolution API — WhatsApp Events
+  version: 2.3.7
+  description: >
+    Baileys WhatsApp Event messages for 1:1 chats and groups.
+    `call` and `callLink` are `audio` or `video`. Baileys creates the join link;
+    a prebuilt URL is not accepted. Pass `key` to edit an existing event and
+    `isCanceled: true` to cancel it.
+servers:
+  - url: /
+paths:
+  /message/sendEvent/{instanceName}:
+    post:
+      operationId: sendWhatsAppEvent
+      summary: Create, edit or cancel a WhatsApp Event
+      tags: [Message]
+      security:
+        - apiKey: []
+      parameters:
+        - name: instanceName
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: apikey
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendEvent'
+            examples:
+              create:
+                summary: Group event with a video call link
+                value:
+                  number: "120363000000000000@g.us"
+                  name: Team sync
+                  description: Weekly planning
+                  startTime: "2027-01-10T15:00:00Z"
+                  endTime: "2027-01-10T16:00:00Z"
+                  location:
+                    latitude: -23.5505
+                    longitude: -46.6333
+                    name: Office
+                  call: video
+                  extraGuestsAllowed: true
+              cancel:
+                summary: Cancel an event this instance sent
+                value:
+                  number: "5511999999999"
+                  name: Team sync
+                  startTime: "2027-01-10T15:00:00Z"
+                  isCanceled: true
+                  key:
+                    id: "BAE5EVENTID"
+                    remoteJid: "5511999999999@s.whatsapp.net"
+                    fromMe: true
+      responses:
+        '201':
+          description: Event message accepted by Baileys
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  key:
+                    type: object
+                  message:
+                    type: object
+                    properties:
+                      eventMessage:
+                        $ref: '#/components/schemas/EventMessage'
+        '400':
+          description: Validation error
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: apikey
+  schemas:
+    SendEvent:
+      type: object
+      required: [number, name, startTime]
+      properties:
+        number:
+          type: string
+          description: Phone number or group JID
+        name:
+          type: string
+        description:
+          type: string
+        startTime:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: number
+              description: Unix seconds, or milliseconds when greater than 1e12
+        endTime:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: number
+        location:
+          type: object
+          required: [latitude, longitude]
+          properties:
+            latitude:
+              type: number
+            longitude:
+              type: number
+            name:
+              type: string
+            address:
+              type: string
+        call:
+          type: string
+          enum: [audio, video]
+        callLink:
+          type: string
+          enum: [audio, video]
+          description: Alias of call. Not a URL.
+        extraGuestsAllowed:
+          type: boolean
+        isCanceled:
+          type: boolean
+        isCancelled:
+          type: boolean
+          description: Alias of isCanceled
+        isScheduleCall:
+          type: boolean
+        key:
+          type: object
+          required: [id, remoteJid, fromMe]
+          description: Original event key. Present only when editing or canceling.
+          properties:
+            id:
+              type: string
+            remoteJid:
+              type: string
+            fromMe:
+              type: boolean
+            participant:
+              type: string
+        delay:
+          type: integer
+        quoted:
+          type: object
+        mentioned:
+          type: array
+          items:
+            type: string
+    EventMessage:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        startTime:
+          type: integer
+          description: Unix seconds
+        endTime:
+          type: integer
+        isCanceled:
+          type: boolean
+        extraGuestsAllowed:
+          type: boolean
+        isScheduleCall:
+          type: boolean
+        joinLink:
+          type: string
+          description: Present when call is audio or video
+        location:
+          type: object
+    EventResponseSummary:
+      type: object
+      properties:
+        response:
+          type: string
+          enum: [GOING, NOT_GOING, MAYBE]
+        responders:
+          type: array
+          items:
+            type: string
+    MessagesUpdateEventData:
+      type: object
+      description: >
+        `messages.update` webhook data. RSVPs arrive here after Baileys decrypts
+        `encEventResponseMessage`. Event edits arrive as `eventMessage`.
+      properties:
+        keyId:
+          type: string
+        remoteJid:
+          type: string
+        fromMe:
+          type: boolean
+        eventMessage:
+          $ref: '#/components/schemas/EventMessage'
+        eventResponses:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventResponseSummary'
+        eventResponseUpdates:
+          type: array
+          description: RSVPs included in this update only
+          items:
+            type: object
+            properties:
+              response:
+                type: string
+                enum: [UNKNOWN, GOING, NOT_GOING, MAYBE]
+              responder:
+                type: string
+              timestampMs:
+                type: integer
+              extraGuestCount:
+                type: integer

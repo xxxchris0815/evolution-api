@@ -15,6 +15,20 @@
 
 ### Features
 
+* **WhatsApp Events**: Create, edit and cancel WhatsApp Events on the Baileys channel
+  - `POST /message/sendEvent/:instanceName` for 1:1 chats and groups
+  - Fields: `name`, `description`, `startTime`, `endTime`, `location`, `call` / `callLink` (`audio` | `video`), `extraGuestsAllowed`, `isCanceled`, `isScheduleCall`, `key`
+  - Baileys creates the WhatsApp call link. Pass `key` to edit an existing event and `isCanceled: true` to cancel it
+  - Incoming `eventMessage` values are stored with numeric `startTime` / `endTime`
+  - Encrypted RSVPs (`encEventResponseMessage`) and secret event edits are applied on `messages.update` as `eventResponses` / `eventMessage`
+  - `MessageUpdate.eventResponses` stores the aggregated RSVP snapshot (PostgreSQL and MySQL migration)
+  - OpenAPI: `docs/openapi/whatsapp-events.openapi.yaml`
+
+* **Baileys**: Upgrade WhatsApp Web channel from `7.0.0-rc14` to WhiskeySockets/Baileys `7.2.4`
+  - Event creation, call-link generation and RSVP aggregation (`getAggregateResponsesInEventMessage`)
+  - Top-level `<status>` stanza ACKs are now upstream (Baileys#2858). `scripts/patch-baileys-status-ack.js` no-ops on 7.2.4 and still patches the rc14 layout
+  - Status LID→PN mapping and single media upload for `sendStatus` are unchanged
+
 * **Baileys**: Upgrade WhatsApp Web channel to WhiskeySockets/Baileys `7.0.0-rc14`
   - Added Evolution Baileys compatibility module (`src/api/integrations/channel/whatsapp/baileys/`)
   - Shared socket config builder aligned with Baileys 7.x defaults
