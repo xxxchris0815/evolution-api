@@ -2,6 +2,14 @@
 
 ### Fixed
 
+* **Evolution 2.4 stability (Chatwoot, auth-store, DB)**: Cherry-picks from Evolution API 2.4.0 without the license wall
+  - Unwrap `ephemeralMessage` in `prepareMessage` and S3/base64 media detection
+  - Chatwoot: mark failed outgoing WhatsApp messages, harden unresolved `@lid` contacts, forward full ad-referral metadata, recognize `iniciar:<number>`
+  - Prisma/Redis auth stores implement `listIds` so Baileys 7.2 can clean `message-secret` entries
+  - Pairing code is requested once per socket
+  - `CHATS_UPDATE` includes `archived`/`pinned`/`unreadCount`; group receipts emit `MESSAGES_UPDATE`; `inviteOnAddFailure` fallback; group cache cleared on leave
+  - Additive PostgreSQL migration: Message indexes and `TEXT` for `Chat.name`, `Contact.pushName`, `Message.pushName`
+
 * **Baileys sendStatus**: Media stories no longer re-upload per contact batch
   - Upload image/video/audio once via `prepareMediaMessage` / `prepareWAMessageMedia`
   - Fan out audience with sequential `relayMessage` batches (size 50) instead of parallel `sendMessage`
