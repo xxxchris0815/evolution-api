@@ -414,3 +414,89 @@ export const fetchLidSchema: JSONSchema7 = {
   required: ['number'],
   ...isNotEmpty('number'),
 };
+
+export const pinChatSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    chat: { type: 'string' },
+    pin: { type: 'boolean', enum: [true, false] },
+    lastMessage: { type: 'object' },
+  },
+  required: ['pin'],
+};
+
+export const muteChatSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    chat: { type: 'string' },
+    mute: { type: ['number', 'null'] },
+  },
+  required: ['chat', 'mute'],
+  ...isNotEmpty('chat'),
+};
+
+export const starMessageSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    chat: { type: 'string' },
+    star: { type: 'boolean', enum: [true, false] },
+    messages: {
+      type: 'array',
+      minItems: 1,
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          fromMe: { type: 'boolean' },
+        },
+        required: ['id'],
+      },
+    },
+  },
+  required: ['chat', 'messages', 'star'],
+  ...isNotEmpty('chat'),
+};
+
+export const clearChatSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    chat: { type: 'string' },
+    lastMessage: { type: 'object' },
+  },
+};
+
+export const deleteChatSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    chat: { type: 'string' },
+    lastMessage: { type: 'object' },
+  },
+};
+
+export const fetchDisappearingDurationSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    numbers: {
+      type: 'array',
+      minItems: 1,
+      items: { type: 'string' },
+    },
+  },
+  required: ['numbers'],
+};
+
+export const phoneNumberShareSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    number: { ...numberDefinition },
+  },
+  required: ['number'],
+  ...isNotEmpty('number'),
+};

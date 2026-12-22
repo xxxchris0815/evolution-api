@@ -1,6 +1,8 @@
 import { RouterBroker } from '@api/abstract/abstract.router';
 import {
   CancelScheduledDto,
+  PinMessageDto,
+  SendAlbumDto,
   SendAudioDto,
   SendButtonsDto,
   SendCarouselDto,
@@ -18,11 +20,13 @@ import {
   SendScheduledDto,
   SendStatusDto,
   SendStickerDto,
+  SendStickerPackDto,
   SendTemplateDto,
   SendTextDto,
 } from '@api/dto/sendMessage.dto';
 import { sendMessageController } from '@api/server.module';
 import {
+  albumMessageSchema,
   audioMessageSchema,
   buttonsMessageSchema,
   cancelScheduledMessageSchema,
@@ -33,6 +37,7 @@ import {
   listMessageSchema,
   locationMessageSchema,
   mediaMessageSchema,
+  pinMessageSchema,
   pollMessageSchema,
   pollVoteMessageSchema,
   productMessageSchema,
@@ -41,6 +46,7 @@ import {
   scheduledMessageSchema,
   statusMessageSchema,
   stickerMessageSchema,
+  stickerPackMessageSchema,
   templateMessageSchema,
   textMessageSchema,
 } from '@validate/validate.schema';
@@ -270,6 +276,36 @@ export class MessageRouter extends RouterBroker {
           schema: cancelScheduledMessageSchema,
           ClassRef: CancelScheduledDto,
           execute: (instance, data) => sendMessageController.cancelScheduled(instance, data),
+        });
+
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('pinMessage'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<PinMessageDto>({
+          request: req,
+          schema: pinMessageSchema,
+          ClassRef: PinMessageDto,
+          execute: (instance, data) => sendMessageController.pinMessage(instance, data),
+        });
+
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('sendAlbum'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<SendAlbumDto>({
+          request: req,
+          schema: albumMessageSchema,
+          ClassRef: SendAlbumDto,
+          execute: (instance, data) => sendMessageController.sendAlbum(instance, data),
+        });
+
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('sendStickerPack'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<SendStickerPackDto>({
+          request: req,
+          schema: stickerPackMessageSchema,
+          ClassRef: SendStickerPackDto,
+          execute: (instance, data) => sendMessageController.sendStickerPack(instance, data),
         });
 
         return res.status(HttpStatus.CREATED).json(response);

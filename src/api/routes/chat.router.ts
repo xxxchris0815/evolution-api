@@ -3,13 +3,19 @@ import {
   ArchiveChatDto,
   BlockUserDto,
   CheckUsernameDto,
+  ClearChatDto,
   DecryptPollVoteDto,
+  DeleteChatDto,
   DeleteMessage,
+  FetchDisappearingDurationDto,
   FetchUsernamesDto,
   getBase64FromMediaMessageDto,
   MarkChatUnreadDto,
   MarkMessageAsPlayedDto,
+  MuteChatDto,
   NumberDto,
+  PhoneNumberShareDto,
+  PinChatDto,
   PrivacySettingDto,
   ProfileNameDto,
   ProfilePictureDto,
@@ -17,6 +23,7 @@ import {
   ReadMessageDto,
   ResolveUsernameDto,
   SendPresenceDto,
+  StarMessageDto,
   UpdateContactDto,
   UpdateMessageDto,
   UpdateUsernameDto,
@@ -31,15 +38,21 @@ import {
   archiveChatSchema,
   blockUserSchema,
   checkUsernameSchema,
+  clearChatSchema,
   contactValidateSchema,
   decryptPollVoteSchema,
+  deleteChatSchema,
   deleteMessageSchema,
+  fetchDisappearingDurationSchema,
   fetchLidSchema,
   fetchUsernamesSchema,
   markChatUnreadSchema,
   markMessageAsPlayedSchema,
   messageUpSchema,
   messageValidateSchema,
+  muteChatSchema,
+  phoneNumberShareSchema,
+  pinChatSchema,
   presenceSchema,
   privacySettingsSchema,
   profileNameSchema,
@@ -48,6 +61,7 @@ import {
   profileStatusSchema,
   readMessageSchema,
   resolveUsernameSchema,
+  starMessageSchema,
   updateContactSchema,
   updateMessageSchema,
   updateUsernameKeySchema,
@@ -404,6 +418,105 @@ export class ChatRouter extends RouterBroker {
         });
 
         return res.status(HttpStatus.OK).json(response);
+      })
+      .post(this.routerPath('pinChat'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<PinChatDto>({
+          request: req,
+          schema: pinChatSchema,
+          ClassRef: PinChatDto,
+          execute: (instance, data) => chatController.pinChat(instance, data),
+        });
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('muteChat'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<MuteChatDto>({
+          request: req,
+          schema: muteChatSchema,
+          ClassRef: MuteChatDto,
+          execute: (instance, data) => chatController.muteChat(instance, data),
+        });
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('starMessage'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<StarMessageDto>({
+          request: req,
+          schema: starMessageSchema,
+          ClassRef: StarMessageDto,
+          execute: (instance, data) => chatController.starMessage(instance, data),
+        });
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('clearChat'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<ClearChatDto>({
+          request: req,
+          schema: clearChatSchema,
+          ClassRef: ClearChatDto,
+          execute: (instance, data) => chatController.clearChat(instance, data),
+        });
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('deleteChat'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<DeleteChatDto>({
+          request: req,
+          schema: deleteChatSchema,
+          ClassRef: DeleteChatDto,
+          execute: (instance, data) => chatController.deleteChat(instance, data),
+        });
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .get(this.routerPath('fetchBlocklist'), ...guards, async (req, res) => {
+        const response = await this.dataValidate({
+          request: req,
+          schema: null,
+          ClassRef: NumberDto,
+          execute: (instance) => chatController.fetchBlocklist(instance),
+        });
+        return res.status(HttpStatus.OK).json(response);
+      })
+      .post(this.routerPath('fetchDisappearingDuration'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<FetchDisappearingDurationDto>({
+          request: req,
+          schema: fetchDisappearingDurationSchema,
+          ClassRef: FetchDisappearingDurationDto,
+          execute: (instance, data) => chatController.fetchDisappearingDuration(instance, data),
+        });
+        return res.status(HttpStatus.OK).json(response);
+      })
+      .get(this.routerPath('fetchAccountReachoutTimelock'), ...guards, async (req, res) => {
+        const response = await this.dataValidate({
+          request: req,
+          schema: null,
+          ClassRef: NumberDto,
+          execute: (instance) => chatController.fetchAccountReachoutTimelock(instance),
+        });
+        return res.status(HttpStatus.OK).json(response);
+      })
+      .get(this.routerPath('fetchNewChatMessageCap'), ...guards, async (req, res) => {
+        const response = await this.dataValidate({
+          request: req,
+          schema: null,
+          ClassRef: NumberDto,
+          execute: (instance) => chatController.fetchNewChatMessageCap(instance),
+        });
+        return res.status(HttpStatus.OK).json(response);
+      })
+      .post(this.routerPath('requestPhoneNumber'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<PhoneNumberShareDto>({
+          request: req,
+          schema: phoneNumberShareSchema,
+          ClassRef: PhoneNumberShareDto,
+          execute: (instance, data) => chatController.requestPhoneNumber(instance, data),
+        });
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('sharePhoneNumber'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<PhoneNumberShareDto>({
+          request: req,
+          schema: phoneNumberShareSchema,
+          ClassRef: PhoneNumberShareDto,
+          execute: (instance, data) => chatController.sharePhoneNumber(instance, data),
+        });
+        return res.status(HttpStatus.CREATED).json(response);
       });
   }
 

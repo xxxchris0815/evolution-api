@@ -2,13 +2,19 @@ import {
   ArchiveChatDto,
   BlockUserDto,
   CheckUsernameDto,
+  ClearChatDto,
   DecryptPollVoteDto,
+  DeleteChatDto,
   DeleteMessage,
+  FetchDisappearingDurationDto,
   FetchUsernamesDto,
   getBase64FromMediaMessageDto,
   MarkChatUnreadDto,
   MarkMessageAsPlayedDto,
+  MuteChatDto,
   NumberDto,
+  PhoneNumberShareDto,
+  PinChatDto,
   PrivacySettingDto,
   ProfileNameDto,
   ProfilePictureDto,
@@ -16,6 +22,7 @@ import {
   ReadMessageDto,
   ResolveUsernameDto,
   SendPresenceDto,
+  StarMessageDto,
   UpdateContactDto,
   UpdateMessageDto,
   UpdateUsernameDto,
@@ -170,5 +177,49 @@ export class ChatController {
 
   public async fetchChannels({ instanceName }: InstanceDto, query: Query<Contact>) {
     return await this.waMonitor.waInstances[instanceName].fetchChannels(query);
+  }
+
+  public async pinChat({ instanceName }: InstanceDto, data: PinChatDto) {
+    return await this.waMonitor.waInstances[instanceName].pinChat(data);
+  }
+
+  public async muteChat({ instanceName }: InstanceDto, data: MuteChatDto) {
+    return await this.waMonitor.waInstances[instanceName].muteChat(data);
+  }
+
+  public async starMessage({ instanceName }: InstanceDto, data: StarMessageDto) {
+    return await this.waMonitor.waInstances[instanceName].starMessage(data);
+  }
+
+  public async clearChat({ instanceName }: InstanceDto, data: ClearChatDto) {
+    return await this.waMonitor.waInstances[instanceName].clearChat(data);
+  }
+
+  public async deleteChat({ instanceName }: InstanceDto, data: DeleteChatDto) {
+    return await this.waMonitor.waInstances[instanceName].deleteChat(data);
+  }
+
+  public async fetchBlocklist({ instanceName }: InstanceDto) {
+    return await this.waMonitor.waInstances[instanceName].fetchBlocklist();
+  }
+
+  public async fetchDisappearingDuration({ instanceName }: InstanceDto, data: FetchDisappearingDurationDto) {
+    return await this.waMonitor.waInstances[instanceName].fetchDisappearingDuration(data);
+  }
+
+  public async fetchAccountReachoutTimelock({ instanceName }: InstanceDto) {
+    return await this.waMonitor.waInstances[instanceName].fetchAccountReachoutTimelock();
+  }
+
+  public async fetchNewChatMessageCap({ instanceName }: InstanceDto) {
+    return await this.waMonitor.waInstances[instanceName].fetchNewChatMessageCap();
+  }
+
+  public async requestPhoneNumber({ instanceName }: InstanceDto, data: PhoneNumberShareDto) {
+    return await this.waMonitor.waInstances[instanceName].requestPhoneNumber(data);
+  }
+
+  public async sharePhoneNumber({ instanceName }: InstanceDto, data: PhoneNumberShareDto) {
+    return await this.waMonitor.waInstances[instanceName].sharePhoneNumber(data);
   }
 }

@@ -1,5 +1,5 @@
 import { InstanceDto } from '@api/dto/instance.dto';
-import { HandleLabelDto } from '@api/dto/label.dto';
+import { HandleLabelDto, HandleMessageLabelDto } from '@api/dto/label.dto';
 import { WAMonitoringService } from '@api/services/monitor.service';
 
 export class LabelController {
@@ -15,5 +15,9 @@ export class LabelController {
 
   public async syncLabels({ instanceName }: InstanceDto) {
     return await this.waMonitor.waInstances[instanceName].syncLabels();
+  }
+
+  public async handleMessageLabel({ instanceName }: InstanceDto, data: HandleMessageLabelDto) {
+    return await this.waMonitor.waInstances[instanceName].handleMessageLabel(data);
   }
 }

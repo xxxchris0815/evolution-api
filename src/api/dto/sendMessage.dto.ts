@@ -33,6 +33,7 @@ export class StatusMessage {
   type: string;
   content: string;
   statusJidList?: string[];
+  statusMentions?: string[];
   allContacts?: boolean;
   caption?: string;
   backgroundColor?: string;
@@ -61,6 +62,7 @@ export class SendStatusDto extends Metadata {
   type: string;
   content: string;
   statusJidList?: string[];
+  statusMentions?: string[];
   allContacts?: boolean;
   caption?: string;
   backgroundColor?: string;
@@ -268,4 +270,38 @@ export class SendScheduledDto extends Metadata {
 export class CancelScheduledDto {
   number?: string;
   key: proto.IMessageKey;
+}
+
+export class PinMessageDto extends Metadata {
+  key: proto.IMessageKey;
+  type: 'PIN_FOR_ALL' | 'UNPIN_FOR_ALL' | 'pin' | 'unpin' | 1 | 2;
+  time?: 86400 | 604800 | 2592000;
+}
+
+export class AlbumMediaItem {
+  mediatype: 'image' | 'video';
+  media: string;
+  caption?: string;
+  mimetype?: string;
+}
+
+export class SendAlbumDto extends Metadata {
+  album: AlbumMediaItem[];
+}
+
+export class StickerPackStickerDto {
+  data: string;
+  emojis?: string[];
+  accessibilityLabel?: string;
+}
+
+export class SendStickerPackDto extends Metadata {
+  stickerPack: {
+    name: string;
+    publisher: string;
+    cover: string;
+    stickers: StickerPackStickerDto[];
+    description?: string;
+    packId?: string;
+  };
 }

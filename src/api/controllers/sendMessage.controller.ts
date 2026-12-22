@@ -1,6 +1,8 @@
 import { InstanceDto } from '@api/dto/instance.dto';
 import {
   CancelScheduledDto,
+  PinMessageDto,
+  SendAlbumDto,
   SendAudioDto,
   SendButtonsDto,
   SendCarouselDto,
@@ -18,6 +20,7 @@ import {
   SendScheduledDto,
   SendStatusDto,
   SendStickerDto,
+  SendStickerPackDto,
   SendTemplateDto,
   SendTextDto,
 } from '@api/dto/sendMessage.dto';
@@ -149,5 +152,24 @@ export class SendMessageController {
   public async sendStatus({ instanceName }: InstanceDto, data: SendStatusDto, file?: any) {
     if (!file && data?.type !== 'text') await assertPublicMediaUrl(data?.content);
     return await this.waMonitor.waInstances[instanceName].statusMessage(data, file);
+  }
+
+  public async pinMessage({ instanceName }: InstanceDto, data: PinMessageDto) {
+    return await this.waMonitor.waInstances[instanceName].pinMessage(data);
+  }
+
+  public async sendAlbum({ instanceName }: InstanceDto, data: SendAlbumDto) {
+    for (const item of data.album || []) {
+      await assertPublicMediaUrl(item.media);
+    }
+    return await this.waMonitor.waInstances[instanceName].albumMessage(data);
+  }
+
+  public async sendStickerPack({ instanceName }: InstanceDto, data: SendStickerPackDto) {
+    await assertPublicMediaUrl(data.stickerPack?.cover);
+    for (const sticker of data.stickerPack?.stickers || []) {
+      await assertPublicMediaUrl(sticker.data);
+    }
+    return await this.waMonitor.waInstances[instanceName].stickerPackMessage(data);
   }
 }

@@ -1,0 +1,892 @@
+openapi: 3.0.3
+info:
+  title: Evolution API — Full remaining Baileys 7.2.4 capabilities and events
+  version: 2.3.7
+  description: >
+    Group join requests, communities, newsletters, chat modifications, albums,
+    sticker packs, username phone-number sharing, outreach limits, WhatsApp
+    Business catalog/agents and call links. All routes require the `apikey`
+    header. This fork does not expose license activation endpoints.
+servers:
+  - url: /
+paths:
+  /group/requestParticipants/{instanceName}:
+    get:
+      operationId: groupRequestParticipantsList
+      summary: List pending group join requests
+      tags: [Group]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+        - name: groupJid
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Pending join requests from groupRequestParticipantsList }
+  /group/updateRequestParticipants/{instanceName}:
+    post:
+      operationId: groupRequestParticipantsUpdate
+      summary: Approve or reject group join requests
+      tags: [Group]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupRequestParticipantsUpdate'
+      responses:
+        '201': { description: Join requests updated }
+  /group/updateJoinApprovalMode/{instanceName}:
+    post:
+      operationId: groupJoinApprovalMode
+      summary: Enable or disable group join approval
+      tags: [Group]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [groupJid, mode]
+              properties:
+                groupJid: { type: string }
+                mode: { type: string, enum: [on, off] }
+      responses:
+        '201': { description: Join approval mode updated }
+  /group/updateMemberShareHistoryMode/{instanceName}:
+    post:
+      operationId: groupMemberShareHistoryMode
+      summary: Set who may share recent history with new members
+      tags: [Group]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [groupJid, mode]
+              properties:
+                groupJid: { type: string }
+                mode: { type: string, enum: [admin_share, all_member_share] }
+      responses:
+        '201': { description: Member share history mode updated }
+  /group/updateMemberLabel/{instanceName}:
+    post:
+      operationId: updateMemberLabel
+      summary: Set the member label for the current user in a group
+      tags: [Group]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [groupJid, memberLabel]
+              properties:
+                groupJid: { type: string }
+                memberLabel: { type: string }
+      responses:
+        '201': { description: Member label updated }
+  /community/create/{instanceName}:
+    post:
+      operationId: communityCreate
+      summary: Create a community
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subject, body]
+              properties:
+                subject: { type: string }
+                body: { type: string }
+      responses:
+        '201': { description: Community created }
+  /community/metadata/{instanceName}:
+    post:
+      operationId: communityMetadata
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CommunityJid' }
+      responses:
+        '200': { description: Community metadata }
+  /community/createGroup/{instanceName}:
+    post:
+      operationId: communityCreateGroup
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Linked group created }
+  /community/leave/{instanceName}:
+    post:
+      operationId: communityLeave
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Left the community }
+  /community/updateSubject/{instanceName}:
+    post:
+      operationId: communityUpdateSubject
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Subject updated }
+  /community/linkGroup/{instanceName}:
+    post:
+      operationId: communityLinkGroup
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Group linked }
+  /community/unlinkGroup/{instanceName}:
+    post:
+      operationId: communityUnlinkGroup
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Group unlinked }
+  /community/fetchLinkedGroups/{instanceName}:
+    post:
+      operationId: communityFetchLinkedGroups
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Linked groups }
+  /community/requestParticipants/{instanceName}:
+    post:
+      operationId: communityRequestParticipantsList
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Pending community join requests }
+  /community/updateRequestParticipants/{instanceName}:
+    post:
+      operationId: communityRequestParticipantsUpdate
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Community join requests updated }
+  /community/updateParticipants/{instanceName}:
+    post:
+      operationId: communityParticipantsUpdate
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Community participants updated }
+  /community/updateDescription/{instanceName}:
+    post:
+      operationId: communityUpdateDescription
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Description updated }
+  /community/inviteCode/{instanceName}:
+    post:
+      operationId: communityInviteCode
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Invite code }
+  /community/revokeInvite/{instanceName}:
+    post:
+      operationId: communityRevokeInvite
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Invite revoked }
+  /community/acceptInvite/{instanceName}:
+    post:
+      operationId: communityAcceptInvite
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Invite accepted }
+  /community/revokeInviteV4/{instanceName}:
+    post:
+      operationId: communityRevokeInviteV4
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: V4 invite revoked }
+  /community/acceptInviteV4/{instanceName}:
+    post:
+      operationId: communityAcceptInviteV4
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: V4 invite accepted }
+  /community/inviteInfo/{instanceName}:
+    post:
+      operationId: communityGetInviteInfo
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Invite metadata }
+  /community/toggleEphemeral/{instanceName}:
+    post:
+      operationId: communityToggleEphemeral
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Ephemeral setting updated }
+  /community/updateSetting/{instanceName}:
+    post:
+      operationId: communitySettingUpdate
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Community setting updated }
+  /community/updateMemberAddMode/{instanceName}:
+    post:
+      operationId: communityMemberAddMode
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Member add mode updated }
+  /community/updateJoinApprovalMode/{instanceName}:
+    post:
+      operationId: communityJoinApprovalMode
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Join approval mode updated }
+  /community/fetchAllParticipating/{instanceName}:
+    get:
+      operationId: communityFetchAllParticipating
+      tags: [Community]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Communities the account participates in }
+  /newsletter/create/{instanceName}:
+    post:
+      operationId: newsletterCreate
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                description: { type: string }
+      responses:
+        '201': { description: Newsletter created }
+  /newsletter/update/{instanceName}:
+    post:
+      operationId: newsletterUpdate
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Newsletter updated }
+  /newsletter/subscribers/{instanceName}:
+    post:
+      operationId: newsletterSubscribers
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Subscriber count }
+  /newsletter/metadata/{instanceName}:
+    post:
+      operationId: newsletterMetadata
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, key]
+              properties:
+                type: { type: string, enum: [invite, jid] }
+                key: { type: string }
+      responses:
+        '200': { description: Newsletter metadata }
+  /newsletter/follow/{instanceName}:
+    post:
+      operationId: newsletterFollow
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Followed }
+  /newsletter/unfollow/{instanceName}:
+    post:
+      operationId: newsletterUnfollow
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Unfollowed }
+  /newsletter/mute/{instanceName}:
+    post:
+      operationId: newsletterMute
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Muted }
+  /newsletter/unmute/{instanceName}:
+    post:
+      operationId: newsletterUnmute
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Unmuted }
+  /newsletter/updateName/{instanceName}:
+    post:
+      operationId: newsletterUpdateName
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Name updated }
+  /newsletter/updateDescription/{instanceName}:
+    post:
+      operationId: newsletterUpdateDescription
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Description updated }
+  /newsletter/updatePicture/{instanceName}:
+    post:
+      operationId: newsletterUpdatePicture
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Picture updated }
+  /newsletter/removePicture/{instanceName}:
+    post:
+      operationId: newsletterRemovePicture
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Picture removed }
+  /newsletter/reactMessage/{instanceName}:
+    post:
+      operationId: newsletterReactMessage
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Reaction sent }
+  /newsletter/fetchMessages/{instanceName}:
+    post:
+      operationId: newsletterFetchMessages
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Newsletter messages }
+  /newsletter/subscribeUpdates/{instanceName}:
+    post:
+      operationId: subscribeNewsletterUpdates
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Live updates subscribed }
+  /newsletter/adminCount/{instanceName}:
+    post:
+      operationId: newsletterAdminCount
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Admin count }
+  /newsletter/changeOwner/{instanceName}:
+    post:
+      operationId: newsletterChangeOwner
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Owner changed }
+  /newsletter/demote/{instanceName}:
+    post:
+      operationId: newsletterDemote
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Admin demoted }
+  /newsletter/delete/{instanceName}:
+    post:
+      operationId: newsletterDelete
+      tags: [Newsletter]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Newsletter deleted }
+  /chat/pinChat/{instanceName}:
+    post:
+      operationId: pinChat
+      summary: Pin or unpin a chat via chatModify
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pin]
+              properties:
+                chat: { type: string }
+                pin: { type: boolean }
+      responses:
+        '201': { description: Chat pin updated }
+  /chat/muteChat/{instanceName}:
+    post:
+      operationId: muteChat
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [chat, mute]
+              properties:
+                chat: { type: string }
+                mute: { type: integer, nullable: true, description: Mute duration in ms, or null to unmute }
+      responses:
+        '201': { description: Chat mute updated }
+  /chat/starMessage/{instanceName}:
+    post:
+      operationId: starMessage
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Messages starred or unstarred }
+  /chat/clearChat/{instanceName}:
+    post:
+      operationId: clearChat
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Chat cleared }
+  /chat/deleteChat/{instanceName}:
+    post:
+      operationId: deleteChat
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Chat deleted }
+  /chat/fetchBlocklist/{instanceName}:
+    get:
+      operationId: fetchBlocklist
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Blocked JIDs }
+  /chat/fetchDisappearingDuration/{instanceName}:
+    post:
+      operationId: fetchDisappearingDuration
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Disappearing durations }
+  /chat/fetchAccountReachoutTimelock/{instanceName}:
+    get:
+      operationId: fetchAccountReachoutTimelock
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Reachout timelock state }
+  /chat/fetchNewChatMessageCap/{instanceName}:
+    get:
+      operationId: fetchNewChatMessageCap
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: New chat message cap }
+  /chat/requestPhoneNumber/{instanceName}:
+    post:
+      operationId: requestPhoneNumber
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Phone number request sent }
+  /chat/sharePhoneNumber/{instanceName}:
+    post:
+      operationId: sharePhoneNumber
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Phone number shared }
+  /message/pinMessage/{instanceName}:
+    post:
+      operationId: pinMessage
+      summary: Pin or unpin a message for 24h, 7d or 30d
+      tags: [Message]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PinMessage'
+      responses:
+        '201': { description: Pin protocol sent }
+  /message/sendAlbum/{instanceName}:
+    post:
+      operationId: sendAlbum
+      tags: [Message]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Album parent and child media sent }
+  /message/sendStickerPack/{instanceName}:
+    post:
+      operationId: sendStickerPack
+      tags: [Message]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Sticker pack sent }
+  /message/sendStatus/{instanceName}:
+    post:
+      operationId: sendStatus
+      summary: Send a status, optionally mentioning up to 5 users or groups
+      tags: [Message]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type: { type: string, enum: [text, image, audio, video] }
+                content: { type: string }
+                statusJidList: { type: array, items: { type: string } }
+                statusMentions: { type: array, maxItems: 5, items: { type: string } }
+      responses:
+        '201': { description: Status accepted }
+  /label/handleMessageLabel/{instanceName}:
+    post:
+      operationId: handleMessageLabel
+      tags: [Label]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Message label added or removed }
+  /business/addOrEditQuickReply/{instanceName}:
+    post:
+      operationId: addOrEditQuickReply
+      tags: [Business]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Quick reply saved }
+  /business/removeQuickReply/{instanceName}:
+    post:
+      operationId: removeQuickReply
+      tags: [Business]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Quick reply removed }
+  /business/getAgents/{instanceName}:
+    get:
+      operationId: getAgents
+      tags: [Business]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Business agents }
+  /business/assignChat/{instanceName}:
+    post:
+      operationId: assignChat
+      tags: [Business]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Chat assigned }
+  /business/unassignChat/{instanceName}:
+    post:
+      operationId: unassignChat
+      tags: [Business]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Chat unassigned }
+  /business/productCreate/{instanceName}:
+    post:
+      operationId: productCreate
+      tags: [Business]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Product created }
+  /business/productUpdate/{instanceName}:
+    post:
+      operationId: productUpdate
+      tags: [Business]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Product updated }
+  /business/productDelete/{instanceName}:
+    post:
+      operationId: productDelete
+      tags: [Business]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Products deleted }
+  /business/getOrderDetails/{instanceName}:
+    post:
+      operationId: getOrderDetails
+      tags: [Business]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200': { description: Order details }
+  /business/updateBussinesProfile/{instanceName}:
+    post:
+      operationId: updateBussinesProfile
+      summary: Update the business profile using the Baileys 7.2.4 spelling
+      tags: [Business]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Business profile updated }
+  /business/updateCoverPhoto/{instanceName}:
+    post:
+      operationId: updateCoverPhoto
+      tags: [Business]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '201': { description: Cover photo updated }
+  /call/createCallLink/{instanceName}:
+    post:
+      operationId: createCallLink
+      tags: [Call]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [audio, video] }
+                event:
+                  type: object
+                  properties:
+                    startTime: { type: number }
+                timeoutMs: { type: number }
+      responses:
+        '201': { description: Call link created }
+  /webhook/events:
+    get:
+      operationId: listBaileys724Events
+      summary: Newly forwarded Baileys events (opt-in on existing webhook configs)
+      tags: [Events]
+      responses:
+        '200':
+          description: Event names
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  enum:
+                    - GROUP_JOIN_REQUEST
+                    - GROUP_MEMBER_TAG_UPDATE
+                    - NEWSLETTER_REACTION
+                    - NEWSLETTER_VIEW
+                    - NEWSLETTER_PARTICIPANTS_UPDATE
+                    - NEWSLETTER_SETTINGS_UPDATE
+                    - BLOCKLIST_SET
+                    - BLOCKLIST_UPDATE
+                    - LID_MAPPING_UPDATE
+                    - MESSAGE_CAPPING_UPDATE
+                    - MESSAGING_HISTORY_STATUS
+                    - AGENT_UPDATE
+                    - CHAT_ASSIGNMENT_UPDATE
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: apikey
+  parameters:
+    instanceName:
+      name: instanceName
+      in: path
+      required: true
+      schema: { type: string }
+  schemas:
+    CommunityJid:
+      type: object
+      required: [communityJid]
+      properties:
+        communityJid: { type: string }
+    GroupRequestParticipantsUpdate:
+      type: object
+      required: [groupJid, participants, action]
+      properties:
+        groupJid: { type: string }
+        participants:
+          type: array
+          items: { type: string }
+        action: { type: string, enum: [approve, reject] }
+    PinMessage:
+      type: object
+      required: [number, key, type]
+      properties:
+        number: { type: string }
+        key:
+          type: object
+          required: [id]
+          properties:
+            id: { type: string }
+            remoteJid: { type: string }
+            fromMe: { type: boolean }
+        type: { type: string, enum: [PIN_FOR_ALL, UNPIN_FOR_ALL, pin, unpin] }
+        time: { type: integer, enum: [86400, 604800, 2592000] }

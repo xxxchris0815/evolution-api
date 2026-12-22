@@ -215,3 +215,52 @@ export const updateMemberAddModeSchema: JSONSchema7 = {
   required: ['groupJid', 'mode'],
   ...isNotEmpty('groupJid', 'mode'),
 };
+
+export const groupRequestParticipantsUpdateSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    groupJid: { type: 'string' },
+    action: { type: 'string', enum: ['approve', 'reject'] },
+    participants: {
+      type: 'array',
+      minItems: 1,
+      items: { type: 'string' },
+    },
+  },
+  required: ['groupJid', 'participants', 'action'],
+  ...isNotEmpty('groupJid', 'action'),
+};
+
+export const groupJoinApprovalModeSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    groupJid: { type: 'string' },
+    mode: { type: 'string', enum: ['on', 'off'] },
+  },
+  required: ['groupJid', 'mode'],
+  ...isNotEmpty('groupJid', 'mode'),
+};
+
+export const groupMemberShareHistoryModeSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    groupJid: { type: 'string' },
+    mode: { type: 'string', enum: ['admin_share', 'all_member_share'] },
+  },
+  required: ['groupJid', 'mode'],
+  ...isNotEmpty('groupJid', 'mode'),
+};
+
+export const groupUpdateMemberLabelSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    groupJid: { type: 'string' },
+    memberLabel: { type: 'string' },
+  },
+  required: ['groupJid', 'memberLabel'],
+  ...isNotEmpty('groupJid'),
+};

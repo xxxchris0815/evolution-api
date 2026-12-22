@@ -65,6 +65,23 @@ export const offerCallSchema: JSONSchema7 = {
   required: ['number', 'callDuration'],
 };
 
+export const createCallLinkSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    type: { type: 'string', enum: ['audio', 'video'] },
+    event: {
+      type: 'object',
+      properties: {
+        startTime: { type: 'number' },
+      },
+      required: ['startTime'],
+    },
+    timeoutMs: { type: 'number' },
+  },
+  required: ['type'],
+};
+
 export const textMessageSchema: JSONSchema7 = {
   $id: v4(),
   type: 'object',
@@ -195,6 +212,13 @@ export const statusMessageSchema: JSONSchema7 = {
         pattern: '^\\d+',
         description: '"statusJidList" must be an array of numeric strings',
       },
+    },
+    statusMentions: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 5,
+      uniqueItems: true,
+      items: { type: 'string' },
     },
     allContacts: { type: 'boolean', enum: [true, false] },
   },
@@ -698,4 +722,76 @@ export const cancelScheduledMessageSchema: JSONSchema7 = {
     key: messageKeySchema,
   },
   required: ['key'],
+};
+
+export const pinMessageSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    number: { ...numberDefinition },
+    key: messageKeySchema,
+    type: { enum: ['PIN_FOR_ALL', 'UNPIN_FOR_ALL', 'pin', 'unpin', 1, 2] },
+    time: { type: 'integer', enum: [86400, 604800, 2592000] },
+  },
+  required: ['number', 'key', 'type'],
+  ...isNotEmpty('number'),
+};
+
+export const albumMessageSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    number: { ...numberDefinition },
+    album: {
+      type: 'array',
+      minItems: 2,
+      items: {
+        type: 'object',
+        properties: {
+          mediatype: { type: 'string', enum: ['image', 'video'] },
+          media: { type: 'string' },
+          caption: { type: 'string' },
+          mimetype: { type: 'string' },
+        },
+        required: ['mediatype', 'media'],
+      },
+    },
+  },
+  required: ['number', 'album'],
+  ...isNotEmpty('number'),
+};
+
+export const stickerPackMessageSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    number: { ...numberDefinition },
+    stickerPack: {
+      type: 'object',
+      properties: {
+        name: { type: 'string' },
+        publisher: { type: 'string' },
+        cover: { type: 'string' },
+        description: { type: 'string' },
+        packId: { type: 'string' },
+        stickers: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 60,
+          items: {
+            type: 'object',
+            properties: {
+              data: { type: 'string' },
+              emojis: { type: 'array', items: { type: 'string' } },
+              accessibilityLabel: { type: 'string' },
+            },
+            required: ['data'],
+          },
+        },
+      },
+      required: ['name', 'publisher', 'cover', 'stickers'],
+    },
+  },
+  required: ['number', 'stickerPack'],
+  ...isNotEmpty('number'),
 };

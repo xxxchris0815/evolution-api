@@ -10,3 +10,10 @@ export class HandleLabelDto {
   labelId: string;
   action: 'add' | 'remove';
 }
+
+export class HandleMessageLabelDto {
+  number: string;
+  messageId: string;
+  labelId: string;
+  action: 'add' | 'remove';
+}

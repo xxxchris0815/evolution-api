@@ -928,4 +928,235 @@ export class EvolutionStartupService extends ChannelStartupService {
   public async fakeCall() {
     throw new BadRequestException('Method not available on Evolution Channel');
   }
+  public async groupRequestParticipantsList() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async groupRequestParticipantsUpdate() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async groupJoinApprovalMode() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async groupMemberShareHistoryMode() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async updateMemberLabel() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityCreate() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityMetadata() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityCreateGroup() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityLeave() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityUpdateSubject() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityLinkGroup() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityUnlinkGroup() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityFetchLinkedGroups() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityRequestParticipantsList() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityRequestParticipantsUpdate() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityParticipantsUpdate() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityUpdateDescription() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityInviteCode() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityRevokeInvite() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityAcceptInvite() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityRevokeInviteV4() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityAcceptInviteV4() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityGetInviteInfo() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityToggleEphemeral() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communitySettingUpdate() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityMemberAddMode() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityJoinApprovalMode() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async communityFetchAllParticipating() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterCreate() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterUpdate() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterSubscribers() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterMetadata() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterFollow() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterUnfollow() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterMute() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterUnmute() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterUpdateName() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterUpdateDescription() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterUpdatePicture() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterRemovePicture() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterReactMessage() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterFetchMessages() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async subscribeNewsletterUpdates() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterAdminCount() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterChangeOwner() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterDemote() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async newsletterDelete() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async pinChat() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async muteChat() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async starMessage() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async clearChat() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async deleteChat() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async pinMessage() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async albumMessage() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async stickerPackMessage() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async requestPhoneNumber() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async sharePhoneNumber() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async handleMessageLabel() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async fetchBlocklist() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async fetchDisappearingDuration() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async fetchAccountReachoutTimelock() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async fetchNewChatMessageCap() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async addOrEditQuickReply() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async removeQuickReply() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async getAgents() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async assignChat() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async unassignChat() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async getChatAssignment() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async getAssignedChats() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async productCreate() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async productUpdate() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async productDelete() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async getOrderDetails() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async updateBussinesProfile() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async updateCoverPhoto() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async removeCoverPhoto() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async createCallLink() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
 }

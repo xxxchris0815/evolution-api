@@ -41,6 +41,19 @@ export enum Events {
   TEMPLATE_CATEGORY_UPDATE = 'template.category.update',
   TEMPLATE_COMPONENTS_UPDATE = 'template.components.update',
   META_WEBHOOK = 'meta.webhook',
+  GROUP_JOIN_REQUEST = 'group.join-request',
+  GROUP_MEMBER_TAG_UPDATE = 'group.member-tag.update',
+  NEWSLETTER_REACTION = 'newsletter.reaction',
+  NEWSLETTER_VIEW = 'newsletter.view',
+  NEWSLETTER_PARTICIPANTS_UPDATE = 'newsletter-participants.update',
+  NEWSLETTER_SETTINGS_UPDATE = 'newsletter-settings.update',
+  BLOCKLIST_SET = 'blocklist.set',
+  BLOCKLIST_UPDATE = 'blocklist.update',
+  LID_MAPPING_UPDATE = 'lid-mapping.update',
+  MESSAGE_CAPPING_UPDATE = 'message-capping.update',
+  MESSAGING_HISTORY_STATUS = 'messaging-history.status',
+  AGENT_UPDATE = 'agent.update',
+  CHAT_ASSIGNMENT_UPDATE = 'chat-assignment.update',
 }
 
 export declare namespace wa {
