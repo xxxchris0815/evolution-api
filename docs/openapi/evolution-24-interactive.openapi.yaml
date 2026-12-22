@@ -1,0 +1,338 @@
+openapi: 3.0.3
+info:
+  title: Evolution API — Interactive messages and remaining 2.4 endpoints
+  version: 2.3.7
+  description: >
+    Interactive buttons, lists and carousels, plus played receipts, LID lookup,
+    poll vote decryption, label resync, group member-add mode and newsletter
+    channels. All routes require the `apikey` header. This fork does not expose
+    license activation endpoints.
+servers:
+  - url: /
+    10|paths:
+  /message/sendButtons/{instanceName}:
+    post:
+      operationId: sendButtons
+      summary: Send interactive native-flow buttons
+      description: >
+        Relays an `interactiveMessage` with the `<biz>` native-flow node.
+        The payload is not wrapped in `viewOnceMessage`.
+      tags: [Message]
+      security: [{ apiKey: [] }]
+    20|      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendButtons'
+      responses:
+        '201':
+    30|          description: Interactive buttons accepted by Baileys
+        '400':
+          description: Validation error
+  /message/sendList/{instanceName}:
+    post:
+      operationId: sendList
+      summary: Send a single-select list
+      description: >
+        Uses legacy `listMessage` with `listType` SINGLE_SELECT (`1`) so the
+        list renders on WhatsApp Web and Desktop. Existing payload fields are unchanged.
+    40|      tags: [Message]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendList'
+    50|      responses:
+        '201':
+          description: List message accepted by Baileys
+  /message/sendCarousel/{instanceName}:
+    post:
+      operationId: sendCarousel
+      summary: Send an interactive carousel of cards
+      tags: [Message]
+      security: [{ apiKey: [] }]
+      parameters:
+    60|        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendCarousel'
+            examples:
+              twoCards:
+                value:
+    70|                  number: "5511999999999"
+                  body: Choose an offer
+                  cards:
+                    - body: Plan A
+                      buttons:
+                        - type: reply
+                          displayText: Select
+                          id: plan-a
+                    - body: Plan B
+                      imageUrl: https://example.com/plan-b.jpg
+    80|                      buttons:
+                        - type: url
+                          displayText: Open
+                          url: https://example.com/plan-b
+      responses:
+        '201':
+          description: Carousel accepted by Baileys
+        '400':
+          description: Validation error
+  /message/sendText/{instanceName}:
+    90|    post:
+      operationId: sendTextToNewsletter
+      summary: Send text, including to a `@newsletter` channel JID
+      description: >
+        Phone numbers, groups, LIDs, usernames and `@newsletter` JIDs keep their
+        own normalization. A full channel JID is preserved and treated as an existing chat.
+      tags: [Message]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+   100|      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [number, text]
+              properties:
+                number: { type: string, example: "120363012345678901@newsletter" }
+                text: { type: string }
+   110|      responses:
+        '201':
+          description: Message accepted by Baileys
+  /chat/markMessageAsPlayed/{instanceName}:
+    post:
+      operationId: markMessageAsPlayed
+      summary: Mark voice notes or audio messages as played
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+   120|        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkMessageAsPlayed'
+      responses:
+        '201':
+          description: Played receipt sent
+   130|  /chat/fetchLid/{instanceName}:
+    post:
+      operationId: fetchLid
+      summary: Resolve a phone number to its WhatsApp LID
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+   140|        content:
+          application/json:
+            schema:
+              type: object
+              required: [number]
+              properties:
+                number: { type: string, example: "5511999999999" }
+      responses:
+        '200':
+          description: Phone JID and mapped LID, or `lid: null` when unknown
+   150|  /chat/getPollVote/{instanceName}:
+    post:
+      operationId: getPollVote
+      summary: Decrypt poll vote updates for a poll creation message
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+   160|        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GetPollVote'
+      responses:
+        '200':
+          description: Aggregated poll results
+        '404':
+          description: Poll creation message or encryption key not found
+  /chat/findChannels/{instanceName}:
+   170|    post:
+      operationId: findChannels
+      summary: List newsletter channels seen in stored messages
+      tags: [Chat]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: false
+        content:
+   180|          application/json:
+            schema:
+              type: object
+              properties:
+                page: { type: integer, default: 1 }
+                limit: { type: integer, default: 50 }
+      responses:
+        '200':
+          description: Paginated `@newsletter` JIDs
+  /label/syncLabels/{instanceName}:
+   190|    get:
+      operationId: syncLabels
+      summary: Resync labels from WhatsApp app state
+      tags: [Label]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      responses:
+        '200':
+          description: Labels stored for the instance after the resync
+   200|  /group/updateMemberAddMode/{instanceName}:
+    post:
+      operationId: updateMemberAddMode
+      summary: Set who can add members to a group
+      tags: [Group]
+      security: [{ apiKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/instanceName'
+      requestBody:
+        required: true
+   210|        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMemberAddMode'
+      responses:
+        '201':
+          description: Member-add mode updated
+components:
+  securitySchemes:
+    apiKey:
+   220|      type: apiKey
+      in: header
+      name: apikey
+  parameters:
+    instanceName:
+      name: instanceName
+      in: path
+      required: true
+      schema: { type: string }
+  schemas:
+   230|    Button:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, enum: [reply, copy, url, call, pix] }
+        displayText: { type: string }
+        id: { type: string }
+        url: { type: string }
+        copyCode: { type: string }
+        phoneNumber: { type: string }
+   240|        currency: { type: string }
+        name: { type: string }
+        keyType: { type: string, enum: [phone, email, cpf, cnpj, random] }
+        key: { type: string }
+    SendButtons:
+      type: object
+      required: [number, buttons]
+      properties:
+        number: { type: string }
+        title: { type: string }
+   250|        description: { type: string }
+        footer: { type: string }
+        thumbnailUrl: { type: string }
+        buttons:
+          type: array
+          items: { $ref: '#/components/schemas/Button' }
+    SendList:
+      type: object
+      required: [number, title, footerText, buttonText, sections]
+      properties:
+   260|        number: { type: string }
+        title: { type: string }
+        description: { type: string }
+        footerText: { type: string }
+        buttonText: { type: string }
+        sections:
+          type: array
+          items:
+            type: object
+            required: [title, rows]
+   270|            properties:
+              title: { type: string }
+              rows:
+                type: array
+                items:
+                  type: object
+                  required: [title, rowId]
+                  properties:
+                    title: { type: string }
+                    description: { type: string }
+   280|                    rowId: { type: string }
+    SendCarousel:
+      type: object
+      required: [number, body, cards]
+      properties:
+        number: { type: string }
+        body: { type: string }
+        cards:
+          type: array
+          minItems: 1
+   290|          maxItems: 10
+          items:
+            type: object
+            required: [body, buttons]
+            properties:
+              title: { type: string }
+              body: { type: string }
+              footer: { type: string }
+              imageUrl: { type: string }
+              buttons:
+   300|                type: array
+                minItems: 1
+                maxItems: 3
+                items: { $ref: '#/components/schemas/Button' }
+    MarkMessageAsPlayed:
+      type: object
+      required: [playedMessages]
+      properties:
+        playedMessages:
+          type: array
+   310|          items:
+            type: object
+            required: [id, fromMe, remoteJid]
+            properties:
+              id: { type: string }
+              fromMe: { type: boolean }
+              remoteJid: { type: string }
+    GetPollVote:
+      type: object
+      required: [message, remoteJid]
+   320|      properties:
+        remoteJid: { type: string }
+        message:
+          type: object
+          required: [key]
+          properties:
+            key:
+              type: object
+              required: [id]
+              properties:
+   330|                id: { type: string }
+    UpdateMemberAddMode:
+      type: object
+      required: [groupJid, mode]
+      properties:
+        groupJid: { type: string }
+        mode: { type: string, enum: [admin_add, all_member_add] }

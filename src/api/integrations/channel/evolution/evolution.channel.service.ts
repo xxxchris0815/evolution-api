@@ -769,6 +769,9 @@ export class EvolutionStartupService extends ChannelStartupService {
   public async listMessage() {
     throw new BadRequestException('Method not available on Evolution Channel');
   }
+  public async carouselMessage() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
   public async templateMessage() {
     throw new BadRequestException('Method not available on Evolution Channel');
   }
@@ -800,6 +803,18 @@ export class EvolutionStartupService extends ChannelStartupService {
     throw new BadRequestException('Method not available on Evolution Channel');
   }
   public async markMessageAsRead() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async markMessageAsPlayed() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async getLid() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async baileysDecryptPollVote() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async fetchChannels() {
     throw new BadRequestException('Method not available on Evolution Channel');
   }
   public async archiveChat() {
@@ -889,6 +904,9 @@ export class EvolutionStartupService extends ChannelStartupService {
   public async updateGSetting() {
     throw new BadRequestException('Method not available on Evolution Channel');
   }
+  public async updateMemberAddMode() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
   public async toggleEphemeral() {
     throw new BadRequestException('Method not available on Evolution Channel');
   }
@@ -899,6 +917,9 @@ export class EvolutionStartupService extends ChannelStartupService {
     throw new BadRequestException('Method not available on Evolution Channel');
   }
   public async handleLabel() {
+    throw new BadRequestException('Method not available on Evolution Channel');
+  }
+  public async syncLabels() {
     throw new BadRequestException('Method not available on Evolution Channel');
   }
   public async receiveMobileCode() {
