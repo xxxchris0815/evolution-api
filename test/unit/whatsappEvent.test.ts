@@ -167,6 +167,10 @@ describe('WhatsApp Event Baileys payload', () => {
     assert.equal(shouldForwardAsRawProto({ event: { name: 'Team sync' } }, '5511@s.whatsapp.net'), false);
     assert.equal(shouldForwardAsRawProto({ poll: { name: 'Q' } }, '5511@s.whatsapp.net'), false);
     assert.equal(
+      shouldForwardAsRawProto({ pin: { id: 'ABC', remoteJid: '5511@s.whatsapp.net', fromMe: true }, type: 1 }, '5511@s.whatsapp.net'),
+      false,
+    );
+    assert.equal(
       shouldForwardAsRawProto({ locationMessage: { degreesLatitude: 1 } }, '120363@g.us'),
       true,
     );
