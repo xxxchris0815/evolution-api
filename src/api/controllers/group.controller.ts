@@ -5,11 +5,15 @@ import {
   GroupDescriptionDto,
   GroupInvite,
   GroupJid,
+  GroupJoinApprovalModeDto,
+  GroupMemberShareHistoryModeDto,
   GroupPictureDto,
+  GroupRequestParticipantsUpdateDto,
   GroupSendInvite,
   GroupSubjectDto,
   GroupToggleEphemeralDto,
   GroupUpdateMemberAddModeDto,
+  GroupUpdateMemberLabelDto,
   GroupUpdateParticipantDto,
   GroupUpdateSettingDto,
 } from '@api/dto/group.dto';
@@ -87,5 +91,25 @@ export class GroupController {
 
   public async leaveGroup(instance: InstanceDto, groupJid: GroupJid) {
     return await this.waMonitor.waInstances[instance.instanceName].leaveGroup(groupJid);
+  }
+
+  public async requestParticipantsList(instance: InstanceDto, groupJid: GroupJid) {
+    return await this.waMonitor.waInstances[instance.instanceName].groupRequestParticipantsList(groupJid);
+  }
+
+  public async requestParticipantsUpdate(instance: InstanceDto, update: GroupRequestParticipantsUpdateDto) {
+    return await this.waMonitor.waInstances[instance.instanceName].groupRequestParticipantsUpdate(update);
+  }
+
+  public async updateJoinApprovalMode(instance: InstanceDto, update: GroupJoinApprovalModeDto) {
+    return await this.waMonitor.waInstances[instance.instanceName].groupJoinApprovalMode(update);
+  }
+
+  public async updateMemberShareHistoryMode(instance: InstanceDto, update: GroupMemberShareHistoryModeDto) {
+    return await this.waMonitor.waInstances[instance.instanceName].groupMemberShareHistoryMode(update);
+  }
+
+  public async updateMemberLabel(instance: InstanceDto, update: GroupUpdateMemberLabelDto) {
+    return await this.waMonitor.waInstances[instance.instanceName].updateMemberLabel(update);
   }
 }

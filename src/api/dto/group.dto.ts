@@ -62,3 +62,20 @@ export class GroupToggleEphemeralDto extends GroupJid {
 export class GroupUpdateMemberAddModeDto extends GroupJid {
   mode: 'admin_add' | 'all_member_add';
 }
+
+export class GroupRequestParticipantsUpdateDto extends GroupJid {
+  participants: string[];
+  action: 'approve' | 'reject';
+}
+
+export class GroupJoinApprovalModeDto extends GroupJid {
+  mode: 'on' | 'off';
+}
+
+export class GroupMemberShareHistoryModeDto extends GroupJid {
+  mode: 'admin_share' | 'all_member_share';
+}
+
+export class GroupUpdateMemberLabelDto extends GroupJid {
+  memberLabel: string;
+}

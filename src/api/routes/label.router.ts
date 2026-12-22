@@ -1,7 +1,7 @@
 import { RouterBroker } from '@api/abstract/abstract.router';
-import { HandleLabelDto, LabelDto } from '@api/dto/label.dto';
+import { HandleLabelDto, HandleMessageLabelDto, LabelDto } from '@api/dto/label.dto';
 import { labelController } from '@api/server.module';
-import { handleLabelSchema } from '@validate/validate.schema';
+import { handleLabelSchema, handleMessageLabelSchema } from '@validate/validate.schema';
 import { RequestHandler, Router } from 'express';
 
 import { HttpStatus } from './index.router';
@@ -36,6 +36,16 @@ export class LabelRouter extends RouterBroker {
           schema: handleLabelSchema,
           ClassRef: HandleLabelDto,
           execute: (instance, data) => labelController.handleLabel(instance, data),
+        });
+
+        return res.status(HttpStatus.OK).json(response);
+      })
+      .post(this.routerPath('handleMessageLabel'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<HandleMessageLabelDto>({
+          request: req,
+          schema: handleMessageLabelSchema,
+          ClassRef: HandleMessageLabelDto,
+          execute: (instance, data) => labelController.handleMessageLabel(instance, data),
         });
 
         return res.status(HttpStatus.OK).json(response);

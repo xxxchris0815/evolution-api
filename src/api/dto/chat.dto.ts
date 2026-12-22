@@ -171,3 +171,38 @@ export class UpdateUsernameKeyDto {
 export class FetchUsernamesDto {
   numbers: string[];
 }
+
+export class PinChatDto {
+  lastMessage?: LastMessage;
+  chat?: string;
+  pin: boolean;
+}
+
+export class MuteChatDto {
+  chat: string;
+  mute: number | null;
+}
+
+export class StarMessageDto {
+  chat: string;
+  messages: { id: string; fromMe?: boolean }[];
+  star: boolean;
+}
+
+export class ClearChatDto {
+  lastMessage?: LastMessage;
+  chat?: string;
+}
+
+export class DeleteChatDto {
+  lastMessage?: LastMessage;
+  chat?: string;
+}
+
+export class FetchDisappearingDurationDto {
+  numbers: string[];
+}
+
+export class PhoneNumberShareDto {
+  number: string;
+}

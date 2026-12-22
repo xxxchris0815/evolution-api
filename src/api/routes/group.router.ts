@@ -6,11 +6,15 @@ import {
   GroupDescriptionDto,
   GroupInvite,
   GroupJid,
+  GroupJoinApprovalModeDto,
+  GroupMemberShareHistoryModeDto,
   GroupPictureDto,
+  GroupRequestParticipantsUpdateDto,
   GroupSendInvite,
   GroupSubjectDto,
   GroupToggleEphemeralDto,
   GroupUpdateMemberAddModeDto,
+  GroupUpdateMemberLabelDto,
   GroupUpdateParticipantDto,
   GroupUpdateSettingDto,
 } from '@api/dto/group.dto';
@@ -21,7 +25,11 @@ import {
   getParticipantsSchema,
   groupInviteSchema,
   groupJidSchema,
+  groupJoinApprovalModeSchema,
+  groupMemberShareHistoryModeSchema,
+  groupRequestParticipantsUpdateSchema,
   groupSendInviteSchema,
+  groupUpdateMemberLabelSchema,
   toggleEphemeralSchema,
   updateGroupDescriptionSchema,
   updateGroupPictureSchema,
@@ -207,6 +215,56 @@ export class GroupRouter extends RouterBroker {
         });
 
         res.status(HttpStatus.OK).json(response);
+      })
+      .get(this.routerPath('requestParticipants'), ...guards, async (req, res) => {
+        const response = await this.groupValidate<GroupJid>({
+          request: req,
+          schema: groupJidSchema,
+          ClassRef: GroupJid,
+          execute: (instance, data) => groupController.requestParticipantsList(instance, data),
+        });
+
+        res.status(HttpStatus.OK).json(response);
+      })
+      .post(this.routerPath('updateRequestParticipants'), ...guards, async (req, res) => {
+        const response = await this.groupValidate<GroupRequestParticipantsUpdateDto>({
+          request: req,
+          schema: groupRequestParticipantsUpdateSchema,
+          ClassRef: GroupRequestParticipantsUpdateDto,
+          execute: (instance, data) => groupController.requestParticipantsUpdate(instance, data),
+        });
+
+        res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('updateJoinApprovalMode'), ...guards, async (req, res) => {
+        const response = await this.groupValidate<GroupJoinApprovalModeDto>({
+          request: req,
+          schema: groupJoinApprovalModeSchema,
+          ClassRef: GroupJoinApprovalModeDto,
+          execute: (instance, data) => groupController.updateJoinApprovalMode(instance, data),
+        });
+
+        res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('updateMemberShareHistoryMode'), ...guards, async (req, res) => {
+        const response = await this.groupValidate<GroupMemberShareHistoryModeDto>({
+          request: req,
+          schema: groupMemberShareHistoryModeSchema,
+          ClassRef: GroupMemberShareHistoryModeDto,
+          execute: (instance, data) => groupController.updateMemberShareHistoryMode(instance, data),
+        });
+
+        res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('updateMemberLabel'), ...guards, async (req, res) => {
+        const response = await this.groupValidate<GroupUpdateMemberLabelDto>({
+          request: req,
+          schema: groupUpdateMemberLabelSchema,
+          ClassRef: GroupUpdateMemberLabelDto,
+          execute: (instance, data) => groupController.updateMemberLabel(instance, data),
+        });
+
+        res.status(HttpStatus.CREATED).json(response);
       });
   }
 

@@ -36,3 +36,16 @@ export const handleLabelSchema: JSONSchema7 = {
   required: ['number', 'labelId', 'action'],
   ...isNotEmpty('number', 'labelId', 'action'),
 };
+
+export const handleMessageLabelSchema: JSONSchema7 = {
+  $id: v4(),
+  type: 'object',
+  properties: {
+    number: { ...numberDefinition },
+    messageId: { type: 'string' },
+    labelId: { type: 'string' },
+    action: { type: 'string', enum: ['add', 'remove'] },
+  },
+  required: ['number', 'messageId', 'labelId', 'action'],
+  ...isNotEmpty('number', 'messageId', 'labelId', 'action'),
+};

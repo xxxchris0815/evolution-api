@@ -1,21 +1,43 @@
-import { getCollectionsDto } from '@api/dto/business.dto';
-import { OfferCallDto } from '@api/dto/call.dto';
+import {
+  AssignChatDto,
+  AssignedChatsDto,
+  ChatAssignmentDto,
+  getCollectionsDto,
+  OrderDetailsDto,
+  ProductCreateDto,
+  ProductDeleteDto,
+  ProductUpdateDto,
+  QuickReplyDto,
+  RemoveCoverPhotoDto,
+  RemoveQuickReplyDto,
+  UnassignChatDto,
+  UpdateBussinesProfileDto,
+  UpdateCoverPhotoDto,
+} from '@api/dto/business.dto';
+import { CreateCallLinkDto, OfferCallDto } from '@api/dto/call.dto';
 import {
   ArchiveChatDto,
   BlockUserDto,
   CheckUsernameDto,
+  ClearChatDto,
+  DeleteChatDto,
   DeleteMessage,
+  FetchDisappearingDurationDto,
   FetchUsernamesDto,
   getBase64FromMediaMessageDto,
   LastMessage,
   MarkChatUnreadDto,
   MarkMessageAsPlayedDto,
+  MuteChatDto,
   NumberBusiness,
   OnWhatsAppDto,
+  PhoneNumberShareDto,
+  PinChatDto,
   PrivacySettingDto,
   ReadMessageDto,
   ResolveUsernameDto,
   SendPresenceDto,
+  StarMessageDto,
   UpdateContactDto,
   UpdateMessageDto,
   UpdateUsernameDto,
@@ -23,22 +45,56 @@ import {
   WhatsAppNumberDto,
 } from '@api/dto/chat.dto';
 import {
+  CommunityAcceptInviteV4Dto,
+  CommunityCreateDto,
+  CommunityCreateGroupDto,
+  CommunityInviteDto,
+  CommunityJidDto,
+  CommunityJoinApprovalModeDto,
+  CommunityLinkGroupDto,
+  CommunityMemberAddModeDto,
+  CommunityParticipantsUpdateDto,
+  CommunityRequestParticipantsUpdateDto,
+  CommunityRevokeInviteV4Dto,
+  CommunitySettingUpdateDto,
+  CommunityToggleEphemeralDto,
+  CommunityUpdateDescriptionDto,
+  CommunityUpdateSubjectDto,
+} from '@api/dto/community.dto';
+import {
   AcceptGroupInvite,
   CreateGroupDto,
   GetParticipant,
   GroupDescriptionDto,
   GroupInvite,
   GroupJid,
+  GroupJoinApprovalModeDto,
+  GroupMemberShareHistoryModeDto,
   GroupPictureDto,
+  GroupRequestParticipantsUpdateDto,
   GroupSendInvite,
   GroupSubjectDto,
   GroupToggleEphemeralDto,
   GroupUpdateMemberAddModeDto,
+  GroupUpdateMemberLabelDto,
   GroupUpdateParticipantDto,
   GroupUpdateSettingDto,
 } from '@api/dto/group.dto';
 import { InstanceDto, SetPresenceDto } from '@api/dto/instance.dto';
-import { HandleLabelDto, LabelDto } from '@api/dto/label.dto';
+import { HandleLabelDto, HandleMessageLabelDto, LabelDto } from '@api/dto/label.dto';
+import {
+  NewsletterChangeOwnerDto,
+  NewsletterCreateDto,
+  NewsletterDemoteDto,
+  NewsletterFetchMessagesDto,
+  NewsletterJidDto,
+  NewsletterMetadataDto,
+  NewsletterReactMessageDto,
+  NewsletterUpdateDescriptionDto,
+  NewsletterUpdateDto,
+  NewsletterUpdateNameDto,
+  NewsletterUpdatePictureDto,
+} from '@api/dto/newsletter.dto';
 import {
   Button,
   CancelScheduledDto,
@@ -47,6 +103,8 @@ import {
   KeyType,
   MediaMessage,
   Options,
+  PinMessageDto,
+  SendAlbumDto,
   SendAudioDto,
   SendButtonsDto,
   SendCarouselDto,
@@ -64,6 +122,7 @@ import {
   SendScheduledDto,
   SendStatusDto,
   SendStickerDto,
+  SendStickerPackDto,
   SendTextDto,
   StatusMessage,
   TypeButton,
@@ -101,6 +160,7 @@ import ffmpegPath from '@ffmpeg-installer/ffmpeg';
 import { Boom } from '@hapi/boom';
 import { createId as cuid } from '@paralleldrive/cuid2';
 import { Instance, Message } from '@prisma/client';
+import { isPinDuration, resolvePinInChatType, toWaMediaUpload, toWaMediaUploadList } from '@utils/baileys724Media';
 import { buildChatsUpdatePayload } from '@utils/chatsUpdatePayload';
 import { createJid } from '@utils/createJid';
 import { fetchLatestWaWebVersion } from '@utils/fetchLatestWaWebVersion';
@@ -2203,6 +2263,58 @@ export class BaileysStartupService extends ChannelStartupService {
                 const payload = events['group-participants.update'] as any;
                 this.groupHandler['group-participants.update'](payload);
               }
+
+              if (events['group.join-request']) {
+                this.sendDataWebhook(Events.GROUP_JOIN_REQUEST, events['group.join-request']);
+              }
+
+              if (events['group.member-tag.update']) {
+                this.sendDataWebhook(Events.GROUP_MEMBER_TAG_UPDATE, events['group.member-tag.update']);
+              }
+            }
+
+            if (events['newsletter.reaction']) {
+              this.sendDataWebhook(Events.NEWSLETTER_REACTION, events['newsletter.reaction']);
+            }
+
+            if (events['newsletter.view']) {
+              this.sendDataWebhook(Events.NEWSLETTER_VIEW, events['newsletter.view']);
+            }
+
+            if (events['newsletter-participants.update']) {
+              this.sendDataWebhook(Events.NEWSLETTER_PARTICIPANTS_UPDATE, events['newsletter-participants.update']);
+            }
+
+            if (events['newsletter-settings.update']) {
+              this.sendDataWebhook(Events.NEWSLETTER_SETTINGS_UPDATE, events['newsletter-settings.update']);
+            }
+
+            if (events['blocklist.set']) {
+              this.sendDataWebhook(Events.BLOCKLIST_SET, events['blocklist.set']);
+            }
+
+            if (events['blocklist.update']) {
+              this.sendDataWebhook(Events.BLOCKLIST_UPDATE, events['blocklist.update']);
+            }
+
+            if (events['lid-mapping.update']) {
+              this.sendDataWebhook(Events.LID_MAPPING_UPDATE, events['lid-mapping.update']);
+            }
+
+            if (events['message-capping.update']) {
+              this.sendDataWebhook(Events.MESSAGE_CAPPING_UPDATE, events['message-capping.update']);
+            }
+
+            if (events['messaging-history.status']) {
+              this.sendDataWebhook(Events.MESSAGING_HISTORY_STATUS, events['messaging-history.status']);
+            }
+
+            if (events['agent.update']) {
+              this.sendDataWebhook(Events.AGENT_UPDATE, events['agent.update']);
+            }
+
+            if (events['chat-assignment.update']) {
+              this.sendDataWebhook(Events.CHAT_ASSIGNMENT_UPDATE, events['chat-assignment.update']);
             }
 
             if (events['chats.upsert']) {
@@ -2495,6 +2607,7 @@ export class BaileysStartupService extends ChannelStartupService {
         option?: {
           allContacts?: boolean;
           statusJidList?: string[];
+          statusMentions?: string[];
           backgroundColor?: string;
           font?: number;
         };
@@ -2527,8 +2640,10 @@ export class BaileysStartupService extends ChannelStartupService {
 
       this.logger.verbose(`Sending status@broadcast to ${jidList.length} contacts in ${batches.length} batch(es)`);
 
+      const statusMentions = statusPayload.option?.statusMentions;
+
       // Preferred path: media already uploaded once in statusMessage()
-      if (statusPayload.preparedMessage) {
+      if (statusPayload.preparedMessage && !statusMentions?.length) {
         const fullMsg = generateWAMessageFromContent(sender, statusPayload.preparedMessage, {
           userJid: this.instance.wuid,
         });
@@ -2558,6 +2673,7 @@ export class BaileysStartupService extends ChannelStartupService {
           backgroundColor: statusPayload.option?.backgroundColor,
           font: statusPayload.option?.font,
           statusJidList: batches[0],
+          statusMentions,
           broadcast: true,
         } as unknown as MiscMessageGenerationOptions,
       );
@@ -3102,6 +3218,16 @@ export class BaileysStartupService extends ChannelStartupService {
     // Image/video/audio: upload ONCE, then fan out audience via relayMessage batches.
     // Legacy path wrapped base64 as { url: base64 } and re-uploaded per batch → timeouts.
     if (mediaData.type === 'image' || mediaData.type === 'video') {
+      if (mediaData.statusMentions?.length) {
+        const mediaUpload = isURL(mediaContent) ? { url: mediaContent } : Buffer.from(mediaContent, 'base64');
+        return await this.sendMessageWithTyping('status@broadcast', {
+          status: {
+            content: { [mediaData.type]: mediaUpload, caption: mediaData.caption },
+            option: { statusJidList, statusMentions: mediaData.statusMentions },
+          },
+        });
+      }
+
       const prepared = await this.prepareMediaMessage({
         mediatype: mediaData.type,
         media: mediaContent,
@@ -3111,7 +3237,7 @@ export class BaileysStartupService extends ChannelStartupService {
       return await this.sendMessageWithTyping('status@broadcast', {
         status: {
           preparedMessage: prepared.message,
-          option: { statusJidList },
+          option: { statusJidList, statusMentions: mediaData.statusMentions },
         },
       });
     }
@@ -3122,6 +3248,15 @@ export class BaileysStartupService extends ChannelStartupService {
         throw new InternalServerErrorException(convert);
       }
 
+      if (mediaData.statusMentions?.length) {
+        return await this.sendMessageWithTyping('status@broadcast', {
+          status: {
+            content: { audio: convert, ptt: true, mimetype: 'audio/ogg; codecs=opus' },
+            option: { statusJidList, statusMentions: mediaData.statusMentions },
+          },
+        });
+      }
+
       const prepared = await prepareWAMessageMedia(
         { audio: convert, ptt: true, mimetype: 'audio/ogg; codecs=opus' } as any,
         { upload: this.client.waUploadToServer, mediaUploadTimeoutMs: 120_000 },
@@ -3130,7 +3265,7 @@ export class BaileysStartupService extends ChannelStartupService {
       return await this.sendMessageWithTyping('status@broadcast', {
         status: {
           preparedMessage: prepared,
-          option: { statusJidList },
+          option: { statusJidList, statusMentions: mediaData.statusMentions },
         },
       });
     }
@@ -3151,6 +3286,7 @@ export class BaileysStartupService extends ChannelStartupService {
             backgroundColor: mediaData.backgroundColor,
             font: mediaData.font,
             statusJidList,
+            statusMentions: mediaData.statusMentions,
           },
         },
       });
@@ -6548,5 +6684,778 @@ export class BaileysStartupService extends ChannelStartupService {
       limit,
       records,
     };
+  }
+
+  private communityJid(jid: string) {
+    return jid.endsWith('@g.us') ? jid : `${jid}@g.us`;
+  }
+
+  private newsletterJid(jid: string) {
+    return jid.includes('@newsletter') ? jid : `${jid}@newsletter`;
+  }
+
+  private async resolveChatLastMessage(chat?: string, lastMessage?: LastMessage) {
+    let last_message = lastMessage;
+    let number = chat;
+
+    if (!last_message && number) {
+      last_message = await this.getLastMessage(number);
+    } else if (last_message) {
+      last_message.messageTimestamp = last_message?.messageTimestamp ?? Date.now();
+      number = last_message?.key?.remoteJid;
+    }
+
+    if (!last_message || Object.keys(last_message).length === 0) {
+      throw new NotFoundException('Last message not found');
+    }
+
+    return { last_message, number };
+  }
+
+  public async groupRequestParticipantsList(data: GroupJid) {
+    try {
+      return await this.client.groupRequestParticipantsList(data.groupJid);
+    } catch (error) {
+      throw new BadRequestException('Error listing group join requests', error.toString());
+    }
+  }
+
+  public async groupRequestParticipantsUpdate(data: GroupRequestParticipantsUpdateDto) {
+    try {
+      const participants = data.participants.map((participant) => createJid(participant));
+      return await this.client.groupRequestParticipantsUpdate(data.groupJid, participants, data.action);
+    } catch (error) {
+      throw new BadRequestException('Error updating group join requests', error.toString());
+    }
+  }
+
+  public async groupJoinApprovalMode(data: GroupJoinApprovalModeDto) {
+    try {
+      await this.client.groupJoinApprovalMode(data.groupJid, data.mode);
+      return { update: 'success', mode: data.mode };
+    } catch (error) {
+      throw new BadRequestException('Error updating join approval mode', error.toString());
+    }
+  }
+
+  public async groupMemberShareHistoryMode(data: GroupMemberShareHistoryModeDto) {
+    try {
+      await this.client.groupMemberShareHistoryMode(data.groupJid, data.mode);
+      return { update: 'success', mode: data.mode };
+    } catch (error) {
+      throw new BadRequestException('Error updating member share history mode', error.toString());
+    }
+  }
+
+  public async updateMemberLabel(data: GroupUpdateMemberLabelDto) {
+    try {
+      const label = await this.client.updateMemberLabel(data.groupJid, data.memberLabel);
+      return { update: 'success', memberLabel: label };
+    } catch (error) {
+      throw new BadRequestException('Error updating member label', error.toString());
+    }
+  }
+
+  public async communityCreate(data: CommunityCreateDto) {
+    try {
+      return await this.client.communityCreate(data.subject, data.body);
+    } catch (error) {
+      throw new BadRequestException('Error creating community', error.toString());
+    }
+  }
+
+  public async communityMetadata(data: CommunityJidDto) {
+    try {
+      return await this.client.communityMetadata(this.communityJid(data.communityJid));
+    } catch (error) {
+      throw new BadRequestException('Error fetching community metadata', error.toString());
+    }
+  }
+
+  public async communityCreateGroup(data: CommunityCreateGroupDto) {
+    try {
+      const participants = data.participants.map((participant) => createJid(participant));
+      return await this.client.communityCreateGroup(
+        data.subject,
+        participants,
+        this.communityJid(data.parentCommunityJid),
+      );
+    } catch (error) {
+      throw new BadRequestException('Error creating community group', error.toString());
+    }
+  }
+
+  public async communityLeave(data: CommunityJidDto) {
+    try {
+      await this.client.communityLeave(this.communityJid(data.communityJid));
+      return { leave: true, communityJid: this.communityJid(data.communityJid) };
+    } catch (error) {
+      throw new BadRequestException('Error leaving community', error.toString());
+    }
+  }
+
+  public async communityUpdateSubject(data: CommunityUpdateSubjectDto) {
+    try {
+      await this.client.communityUpdateSubject(this.communityJid(data.communityJid), data.subject);
+      return { update: 'success' };
+    } catch (error) {
+      throw new BadRequestException('Error updating community subject', error.toString());
+    }
+  }
+
+  public async communityLinkGroup(data: CommunityLinkGroupDto) {
+    try {
+      await this.client.communityLinkGroup(createJid(data.groupJid), this.communityJid(data.parentCommunityJid));
+      return { link: true };
+    } catch (error) {
+      throw new BadRequestException('Error linking group to community', error.toString());
+    }
+  }
+
+  public async communityUnlinkGroup(data: CommunityLinkGroupDto) {
+    try {
+      await this.client.communityUnlinkGroup(createJid(data.groupJid), this.communityJid(data.parentCommunityJid));
+      return { unlink: true };
+    } catch (error) {
+      throw new BadRequestException('Error unlinking group from community', error.toString());
+    }
+  }
+
+  public async communityFetchLinkedGroups(data: CommunityJidDto) {
+    try {
+      return await this.client.communityFetchLinkedGroups(this.communityJid(data.communityJid));
+    } catch (error) {
+      throw new BadRequestException('Error fetching linked groups', error.toString());
+    }
+  }
+
+  public async communityRequestParticipantsList(data: CommunityJidDto) {
+    try {
+      return await this.client.communityRequestParticipantsList(this.communityJid(data.communityJid));
+    } catch (error) {
+      throw new BadRequestException('Error listing community join requests', error.toString());
+    }
+  }
+
+  public async communityRequestParticipantsUpdate(data: CommunityRequestParticipantsUpdateDto) {
+    try {
+      const participants = data.participants.map((participant) => createJid(participant));
+      return await this.client.communityRequestParticipantsUpdate(
+        this.communityJid(data.communityJid),
+        participants,
+        data.action,
+      );
+    } catch (error) {
+      throw new BadRequestException('Error updating community join requests', error.toString());
+    }
+  }
+
+  public async communityParticipantsUpdate(data: CommunityParticipantsUpdateDto) {
+    try {
+      const participants = data.participants.map((participant) => createJid(participant));
+      return await this.client.communityParticipantsUpdate(
+        this.communityJid(data.communityJid),
+        participants,
+        data.action,
+      );
+    } catch (error) {
+      throw new BadRequestException('Error updating community participants', error.toString());
+    }
+  }
+
+  public async communityUpdateDescription(data: CommunityUpdateDescriptionDto) {
+    try {
+      await this.client.communityUpdateDescription(this.communityJid(data.communityJid), data.description);
+      return { update: 'success' };
+    } catch (error) {
+      throw new BadRequestException('Error updating community description', error.toString());
+    }
+  }
+
+  public async communityInviteCode(data: CommunityJidDto) {
+    try {
+      const inviteCode = await this.client.communityInviteCode(this.communityJid(data.communityJid));
+      return { inviteCode };
+    } catch (error) {
+      throw new BadRequestException('Error fetching community invite code', error.toString());
+    }
+  }
+
+  public async communityRevokeInvite(data: CommunityJidDto) {
+    try {
+      const inviteCode = await this.client.communityRevokeInvite(this.communityJid(data.communityJid));
+      return { inviteCode };
+    } catch (error) {
+      throw new BadRequestException('Error revoking community invite', error.toString());
+    }
+  }
+
+  public async communityAcceptInvite(data: CommunityInviteDto) {
+    try {
+      const communityJid = await this.client.communityAcceptInvite(data.inviteCode);
+      return { communityJid };
+    } catch (error) {
+      throw new BadRequestException('Error accepting community invite', error.toString());
+    }
+  }
+
+  public async communityRevokeInviteV4(data: CommunityRevokeInviteV4Dto) {
+    try {
+      const revoked = await this.client.communityRevokeInviteV4(
+        this.communityJid(data.communityJid),
+        createJid(data.invitedJid),
+      );
+      return { revoked };
+    } catch (error) {
+      throw new BadRequestException('Error revoking community invite v4', error.toString());
+    }
+  }
+
+  public async communityAcceptInviteV4(data: CommunityAcceptInviteV4Dto) {
+    try {
+      return await this.client.communityAcceptInviteV4(data.key, data.inviteMessage);
+    } catch (error) {
+      throw new BadRequestException('Error accepting community invite v4', error.toString());
+    }
+  }
+
+  public async communityGetInviteInfo(data: CommunityInviteDto) {
+    try {
+      return await this.client.communityGetInviteInfo(data.inviteCode);
+    } catch (error) {
+      throw new BadRequestException('Error fetching community invite info', error.toString());
+    }
+  }
+
+  public async communityToggleEphemeral(data: CommunityToggleEphemeralDto) {
+    try {
+      await this.client.communityToggleEphemeral(this.communityJid(data.communityJid), data.expiration);
+      return { success: true };
+    } catch (error) {
+      throw new BadRequestException('Error updating community ephemeral setting', error.toString());
+    }
+  }
+
+  public async communitySettingUpdate(data: CommunitySettingUpdateDto) {
+    try {
+      await this.client.communitySettingUpdate(this.communityJid(data.communityJid), data.action);
+      return { update: 'success' };
+    } catch (error) {
+      throw new BadRequestException('Error updating community setting', error.toString());
+    }
+  }
+
+  public async communityMemberAddMode(data: CommunityMemberAddModeDto) {
+    try {
+      await this.client.communityMemberAddMode(this.communityJid(data.communityJid), data.mode);
+      return { update: 'success', mode: data.mode };
+    } catch (error) {
+      throw new BadRequestException('Error updating community member add mode', error.toString());
+    }
+  }
+
+  public async communityJoinApprovalMode(data: CommunityJoinApprovalModeDto) {
+    try {
+      await this.client.communityJoinApprovalMode(this.communityJid(data.communityJid), data.mode);
+      return { update: 'success', mode: data.mode };
+    } catch (error) {
+      throw new BadRequestException('Error updating community join approval mode', error.toString());
+    }
+  }
+
+  public async communityFetchAllParticipating() {
+    try {
+      return await this.client.communityFetchAllParticipating();
+    } catch (error) {
+      throw new BadRequestException('Error fetching communities', error.toString());
+    }
+  }
+
+  public async newsletterCreate(data: NewsletterCreateDto) {
+    try {
+      return await this.client.newsletterCreate(data.name, data.description);
+    } catch (error) {
+      throw new BadRequestException('Error creating newsletter', error.toString());
+    }
+  }
+
+  public async newsletterUpdate(data: NewsletterUpdateDto) {
+    try {
+      return await this.client.newsletterUpdate(this.newsletterJid(data.jid), {
+        name: data.name,
+        description: data.description,
+        picture: data.picture,
+      });
+    } catch (error) {
+      throw new BadRequestException('Error updating newsletter', error.toString());
+    }
+  }
+
+  public async newsletterSubscribers(data: NewsletterJidDto) {
+    try {
+      return await this.client.newsletterSubscribers(this.newsletterJid(data.jid));
+    } catch (error) {
+      throw new BadRequestException('Error fetching newsletter subscribers', error.toString());
+    }
+  }
+
+  public async newsletterMetadata(data: NewsletterMetadataDto) {
+    try {
+      const key = data.type === 'jid' ? this.newsletterJid(data.key) : data.key;
+      return await this.client.newsletterMetadata(data.type, key);
+    } catch (error) {
+      throw new BadRequestException('Error fetching newsletter metadata', error.toString());
+    }
+  }
+
+  public async newsletterFollow(data: NewsletterJidDto) {
+    try {
+      return await this.client.newsletterFollow(this.newsletterJid(data.jid));
+    } catch (error) {
+      throw new BadRequestException('Error following newsletter', error.toString());
+    }
+  }
+
+  public async newsletterUnfollow(data: NewsletterJidDto) {
+    try {
+      return await this.client.newsletterUnfollow(this.newsletterJid(data.jid));
+    } catch (error) {
+      throw new BadRequestException('Error unfollowing newsletter', error.toString());
+    }
+  }
+
+  public async newsletterMute(data: NewsletterJidDto) {
+    try {
+      return await this.client.newsletterMute(this.newsletterJid(data.jid));
+    } catch (error) {
+      throw new BadRequestException('Error muting newsletter', error.toString());
+    }
+  }
+
+  public async newsletterUnmute(data: NewsletterJidDto) {
+    try {
+      return await this.client.newsletterUnmute(this.newsletterJid(data.jid));
+    } catch (error) {
+      throw new BadRequestException('Error unmuting newsletter', error.toString());
+    }
+  }
+
+  public async newsletterUpdateName(data: NewsletterUpdateNameDto) {
+    try {
+      return await this.client.newsletterUpdateName(this.newsletterJid(data.jid), data.name);
+    } catch (error) {
+      throw new BadRequestException('Error updating newsletter name', error.toString());
+    }
+  }
+
+  public async newsletterUpdateDescription(data: NewsletterUpdateDescriptionDto) {
+    try {
+      return await this.client.newsletterUpdateDescription(this.newsletterJid(data.jid), data.description);
+    } catch (error) {
+      throw new BadRequestException('Error updating newsletter description', error.toString());
+    }
+  }
+
+  public async newsletterUpdatePicture(data: NewsletterUpdatePictureDto) {
+    try {
+      return await this.client.newsletterUpdatePicture(this.newsletterJid(data.jid), toWaMediaUpload(data.picture));
+    } catch (error) {
+      throw new BadRequestException('Error updating newsletter picture', error.toString());
+    }
+  }
+
+  public async newsletterRemovePicture(data: NewsletterJidDto) {
+    try {
+      return await this.client.newsletterRemovePicture(this.newsletterJid(data.jid));
+    } catch (error) {
+      throw new BadRequestException('Error removing newsletter picture', error.toString());
+    }
+  }
+
+  public async newsletterReactMessage(data: NewsletterReactMessageDto) {
+    try {
+      await this.client.newsletterReactMessage(this.newsletterJid(data.jid), data.serverId, data.reaction);
+      return { react: true };
+    } catch (error) {
+      throw new BadRequestException('Error reacting to newsletter message', error.toString());
+    }
+  }
+
+  public async newsletterFetchMessages(data: NewsletterFetchMessagesDto) {
+    try {
+      return await this.client.newsletterFetchMessages(
+        this.newsletterJid(data.jid),
+        data.count,
+        data.since,
+        data.after,
+      );
+    } catch (error) {
+      throw new BadRequestException('Error fetching newsletter messages', error.toString());
+    }
+  }
+
+  public async subscribeNewsletterUpdates(data: NewsletterJidDto) {
+    try {
+      return await this.client.subscribeNewsletterUpdates(this.newsletterJid(data.jid));
+    } catch (error) {
+      throw new BadRequestException('Error subscribing to newsletter updates', error.toString());
+    }
+  }
+
+  public async newsletterAdminCount(data: NewsletterJidDto) {
+    try {
+      const count = await this.client.newsletterAdminCount(this.newsletterJid(data.jid));
+      return { count };
+    } catch (error) {
+      throw new BadRequestException('Error fetching newsletter admin count', error.toString());
+    }
+  }
+
+  public async newsletterChangeOwner(data: NewsletterChangeOwnerDto) {
+    try {
+      await this.client.newsletterChangeOwner(this.newsletterJid(data.jid), createJid(data.newOwnerJid));
+      return { update: 'success' };
+    } catch (error) {
+      throw new BadRequestException('Error changing newsletter owner', error.toString());
+    }
+  }
+
+  public async newsletterDemote(data: NewsletterDemoteDto) {
+    try {
+      await this.client.newsletterDemote(this.newsletterJid(data.jid), createJid(data.userJid));
+      return { update: 'success' };
+    } catch (error) {
+      throw new BadRequestException('Error demoting newsletter admin', error.toString());
+    }
+  }
+
+  public async newsletterDelete(data: NewsletterJidDto) {
+    try {
+      await this.client.newsletterDelete(this.newsletterJid(data.jid));
+      return { delete: true };
+    } catch (error) {
+      throw new BadRequestException('Error deleting newsletter', error.toString());
+    }
+  }
+
+  public async pinChat(data: PinChatDto) {
+    try {
+      const chat = data.chat || data.lastMessage?.key?.remoteJid;
+      await this.client.chatModify({ pin: data.pin }, createJid(chat));
+      return { chatId: chat, pinned: data.pin };
+    } catch (error) {
+      throw new InternalServerErrorException('Error pinning chat', error.toString());
+    }
+  }
+
+  public async muteChat(data: MuteChatDto) {
+    try {
+      await this.client.chatModify({ mute: data.mute }, createJid(data.chat));
+      return { chatId: data.chat, mute: data.mute };
+    } catch (error) {
+      throw new InternalServerErrorException('Error muting chat', error.toString());
+    }
+  }
+
+  public async starMessage(data: StarMessageDto) {
+    try {
+      await this.client.chatModify({ star: { messages: data.messages, star: data.star } }, createJid(data.chat));
+      return { chatId: data.chat, starred: data.star };
+    } catch (error) {
+      throw new InternalServerErrorException('Error starring message', error.toString());
+    }
+  }
+
+  public async clearChat(data: ClearChatDto) {
+    try {
+      const { last_message, number } = await this.resolveChatLastMessage(data.chat, data.lastMessage);
+      await this.client.chatModify({ clear: true, lastMessages: [last_message] }, createJid(number));
+      return { chatId: number, cleared: true };
+    } catch (error) {
+      throw new InternalServerErrorException('Error clearing chat', error.toString());
+    }
+  }
+
+  public async deleteChat(data: DeleteChatDto) {
+    try {
+      const { last_message, number } = await this.resolveChatLastMessage(data.chat, data.lastMessage);
+      await this.client.chatModify({ delete: true, lastMessages: [last_message] }, createJid(number));
+      return { chatId: number, deleted: true };
+    } catch (error) {
+      throw new InternalServerErrorException('Error deleting chat', error.toString());
+    }
+  }
+
+  public async pinMessage(data: PinMessageDto) {
+    try {
+      if (data.time !== undefined && !isPinDuration(data.time)) {
+        throw new BadRequestException('time must be 86400, 604800 or 2592000');
+      }
+
+      return await this.sendMessageWithTyping(data.number, {
+        pin: data.key,
+        type: resolvePinInChatType(data.type),
+        time: data.time,
+      });
+    } catch (error) {
+      if (error instanceof BadRequestException) throw error;
+      throw new BadRequestException('Error pinning message', error.toString());
+    }
+  }
+
+  public async albumMessage(data: SendAlbumDto) {
+    try {
+      const expectedImageCount = data.album.filter((item) => item.mediatype === 'image').length;
+      const expectedVideoCount = data.album.filter((item) => item.mediatype === 'video').length;
+      const parent = await this.sendMessageWithTyping(data.number, {
+        album: { expectedImageCount, expectedVideoCount },
+      });
+
+      const messages = [];
+      for (const item of data.album) {
+        const media = toWaMediaUpload(item.media);
+        const sent = await this.client.sendMessage(createJid(data.number), {
+          [item.mediatype]: media,
+          caption: item.caption,
+          mimetype: item.mimetype,
+          association: { type: 'MEDIA_ALBUM', parent: parent.key },
+        } as unknown as AnyMessageContent);
+        messages.push(sent);
+      }
+
+      return { album: parent, messages };
+    } catch (error) {
+      throw new BadRequestException('Error sending album', error.toString());
+    }
+  }
+
+  public async stickerPackMessage(data: SendStickerPackDto) {
+    try {
+      return await this.sendMessageWithTyping(data.number, {
+        stickerPack: {
+          name: data.stickerPack.name,
+          publisher: data.stickerPack.publisher,
+          cover: toWaMediaUpload(data.stickerPack.cover),
+          description: data.stickerPack.description,
+          packId: data.stickerPack.packId,
+          stickers: data.stickerPack.stickers.map((sticker) => ({
+            data: toWaMediaUpload(sticker.data),
+            emojis: sticker.emojis,
+            accessibilityLabel: sticker.accessibilityLabel,
+          })),
+        },
+      });
+    } catch (error) {
+      throw new BadRequestException('Error sending sticker pack', error.toString());
+    }
+  }
+
+  public async requestPhoneNumber(data: PhoneNumberShareDto) {
+    try {
+      return await this.sendMessageWithTyping(data.number, { requestPhoneNumber: true });
+    } catch (error) {
+      throw new BadRequestException('Error requesting phone number', error.toString());
+    }
+  }
+
+  public async sharePhoneNumber(data: PhoneNumberShareDto) {
+    try {
+      return await this.sendMessageWithTyping(data.number, { sharePhoneNumber: true });
+    } catch (error) {
+      throw new BadRequestException('Error sharing phone number', error.toString());
+    }
+  }
+
+  public async handleMessageLabel(data: HandleMessageLabelDto) {
+    try {
+      const jid = createJid(data.number);
+      if (data.action === 'add') {
+        await this.client.addMessageLabel(jid, data.messageId, data.labelId);
+        return { numberJid: jid, messageId: data.messageId, labelId: data.labelId, add: true };
+      }
+
+      await this.client.removeMessageLabel(jid, data.messageId, data.labelId);
+      return { numberJid: jid, messageId: data.messageId, labelId: data.labelId, remove: true };
+    } catch (error) {
+      throw new BadRequestException(`Unable to ${data.action} label to message`, error.toString());
+    }
+  }
+
+  public async fetchBlocklist() {
+    try {
+      return { blocklist: await this.client.fetchBlocklist() };
+    } catch (error) {
+      throw new BadRequestException('Error fetching blocklist', error.toString());
+    }
+  }
+
+  public async fetchDisappearingDuration(data: FetchDisappearingDurationDto) {
+    try {
+      const jids = data.numbers.map((number) => createJid(number));
+      return await this.client.fetchDisappearingDuration(...jids);
+    } catch (error) {
+      throw new BadRequestException('Error fetching disappearing duration', error.toString());
+    }
+  }
+
+  public async fetchAccountReachoutTimelock() {
+    try {
+      return await this.client.fetchAccountReachoutTimelock();
+    } catch (error) {
+      throw new BadRequestException('Error fetching reachout timelock', error.toString());
+    }
+  }
+
+  public async fetchNewChatMessageCap() {
+    try {
+      return await this.client.fetchNewChatMessageCap();
+    } catch (error) {
+      throw new BadRequestException('Error fetching new chat message cap', error.toString());
+    }
+  }
+
+  public async addOrEditQuickReply(data: QuickReplyDto) {
+    try {
+      await this.client.addOrEditQuickReply(data);
+      return { update: 'success' };
+    } catch (error) {
+      throw new BadRequestException('Error saving quick reply', error.toString());
+    }
+  }
+
+  public async removeQuickReply(data: RemoveQuickReplyDto) {
+    try {
+      await this.client.removeQuickReply(data.timestamp);
+      return { remove: true };
+    } catch (error) {
+      throw new BadRequestException('Error removing quick reply', error.toString());
+    }
+  }
+
+  public async getAgents() {
+    try {
+      return await this.client.getAgents();
+    } catch (error) {
+      throw new BadRequestException('Error fetching agents', error.toString());
+    }
+  }
+
+  public async assignChat(data: AssignChatDto) {
+    try {
+      await this.client.assignChat(createJid(data.jid), data.agent as any);
+      return { assigned: true };
+    } catch (error) {
+      throw new BadRequestException('Error assigning chat', error.toString());
+    }
+  }
+
+  public async unassignChat(data: UnassignChatDto) {
+    try {
+      await this.client.unassignChat(createJid(data.jid));
+      return { unassigned: true };
+    } catch (error) {
+      throw new BadRequestException('Error unassigning chat', error.toString());
+    }
+  }
+
+  public async getChatAssignment(data: ChatAssignmentDto) {
+    try {
+      return await this.client.getChatAssignment(createJid(data.jid));
+    } catch (error) {
+      throw new BadRequestException('Error fetching chat assignment', error.toString());
+    }
+  }
+
+  public async getAssignedChats(data: AssignedChatsDto) {
+    try {
+      return await this.client.getAssignedChats(data.agent as any);
+    } catch (error) {
+      throw new BadRequestException('Error fetching assigned chats', error.toString());
+    }
+  }
+
+  public async productCreate(data: ProductCreateDto) {
+    try {
+      return await this.client.productCreate({
+        name: data.name,
+        description: data.description,
+        price: data.price,
+        currency: data.currency,
+        retailerId: data.retailerId,
+        url: data.url,
+        isHidden: data.isHidden,
+        originCountryCode: data.originCountryCode,
+        images: toWaMediaUploadList(data.images),
+      });
+    } catch (error) {
+      throw new BadRequestException('Error creating product', error.toString());
+    }
+  }
+
+  public async productUpdate(data: ProductUpdateDto) {
+    try {
+      return await this.client.productUpdate(data.productId, {
+        name: data.name,
+        description: data.description,
+        price: data.price,
+        currency: data.currency,
+        retailerId: data.retailerId,
+        url: data.url,
+        isHidden: data.isHidden,
+        images: toWaMediaUploadList(data.images),
+      });
+    } catch (error) {
+      throw new BadRequestException('Error updating product', error.toString());
+    }
+  }
+
+  public async productDelete(data: ProductDeleteDto) {
+    try {
+      return await this.client.productDelete(data.productIds);
+    } catch (error) {
+      throw new BadRequestException('Error deleting product', error.toString());
+    }
+  }
+
+  public async getOrderDetails(data: OrderDetailsDto) {
+    try {
+      return await this.client.getOrderDetails(data.orderId, data.tokenBase64);
+    } catch (error) {
+      throw new BadRequestException('Error fetching order details', error.toString());
+    }
+  }
+
+  public async updateBussinesProfile(data: UpdateBussinesProfileDto) {
+    try {
+      return await this.client.updateBussinesProfile(data);
+    } catch (error) {
+      throw new BadRequestException('Error updating business profile', error.toString());
+    }
+  }
+
+  public async updateCoverPhoto(data: UpdateCoverPhotoDto) {
+    try {
+      const id = await this.client.updateCoverPhoto(toWaMediaUpload(data.photo));
+      return { id };
+    } catch (error) {
+      throw new BadRequestException('Error updating cover photo', error.toString());
+    }
+  }
+
+  public async removeCoverPhoto(data: RemoveCoverPhotoDto) {
+    try {
+      return await this.client.removeCoverPhoto(data.id);
+    } catch (error) {
+      throw new BadRequestException('Error removing cover photo', error.toString());
+    }
+  }
+
+  public async createCallLink(data: CreateCallLinkDto) {
+    try {
+      const link = await this.client.createCallLink(data.type, data.event, data.timeoutMs);
+      return { link };
+    } catch (error) {
+      throw new BadRequestException('Error creating call link', error.toString());
+    }
   }
 }
