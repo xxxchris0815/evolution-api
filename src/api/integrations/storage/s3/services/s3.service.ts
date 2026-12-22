@@ -24,6 +24,7 @@ export class S3Service {
           fileName: true,
           type: true,
           mimetype: true,
+          contentHash: true,
           createdAt: true,
           Message: true,
         },

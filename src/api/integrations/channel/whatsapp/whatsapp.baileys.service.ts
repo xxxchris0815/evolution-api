@@ -1630,19 +1630,22 @@ export class BaileysStartupService extends ChannelStartupService {
                       mediaType,
                       `${Date.now()}_${fileName}`,
                     );
-                    await s3Service.uploadFile(fullName, buffer, size.fileLength?.low, { 'Content-Type': mimetype });
+                    const stored = await s3Service.uploadMediaFile(fullName, buffer, size.fileLength?.low, {
+                      'Content-Type': mimetype,
+                    });
 
                     await this.prismaRepository.media.create({
                       data: {
                         messageId: msg.id,
                         instanceId: this.instanceId,
                         type: mediaType,
-                        fileName: fullName,
+                        fileName: stored.fileName,
                         mimetype,
+                        contentHash: stored.contentHash,
                       },
                     });
 
-                    const mediaUrl = await s3Service.getObjectUrl(fullName);
+                    const mediaUrl = await s3Service.getObjectUrl(stored.fileName);
 
                     messageRaw.message.mediaUrl = mediaUrl;
 
@@ -2974,13 +2977,22 @@ export class BaileysStartupService extends ChannelStartupService {
                 fileName,
               );
 
-              await s3Service.uploadFile(fullName, buffer, size.fileLength?.low, { 'Content-Type': mimetype });
-
-              await this.prismaRepository.media.create({
-                data: { messageId: msg.id, instanceId: this.instanceId, type: mediaType, fileName: fullName, mimetype },
+              const stored = await s3Service.uploadMediaFile(fullName, buffer, size.fileLength?.low, {
+                'Content-Type': mimetype,
               });
 
-              const mediaUrl = await s3Service.getObjectUrl(fullName);
+              await this.prismaRepository.media.create({
+                data: {
+                  messageId: msg.id,
+                  instanceId: this.instanceId,
+                  type: mediaType,
+                  fileName: stored.fileName,
+                  mimetype,
+                  contentHash: stored.contentHash,
+                },
+              });
+
+              const mediaUrl = await s3Service.getObjectUrl(stored.fileName);
 
               messageRaw.message.mediaUrl = mediaUrl;
 

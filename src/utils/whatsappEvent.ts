@@ -253,12 +253,33 @@ export function buildWhatsAppEventContent(input: WhatsAppEventInput): WhatsAppEv
   };
 }
 
+const BAILEYS_HIGH_LEVEL_CONTENT_KEYS = [
+  'audio',
+  'poll',
+  'sticker',
+  'event',
+  'conversation',
+  'text',
+  'pin',
+  'album',
+  'stickerPack',
+  'requestPhoneNumber',
+  'sharePhoneNumber',
+  'product',
+  'react',
+  'delete',
+  'forward',
+] as const;
+
 export function shouldForwardAsRawProto(message: Record<string, unknown> | null | undefined, sender: string): boolean {
   if (!message || sender === 'status@broadcast') {
     return false;
   }
 
-  return !(message.audio || message.poll || message.sticker || message.event || message.conversation);
+  // High-level Baileys content must go through generateWAMessageContent.
+  // Forwarding it as a raw proto makes generateForwardMessageContent crash
+  // with "Cannot set properties of undefined (setting 'contextInfo')".
+  return !BAILEYS_HIGH_LEVEL_CONTENT_KEYS.some((key) => message[key] != null);
 }
 
 export function isSkippableEventAddon(contentType?: string | null): boolean {

@@ -535,7 +535,7 @@ export class BusinessStartupService extends ChannelStartupService {
 
                 const fullName = join(`${this.instance.id}`, key.remoteJid, mediaType, fileName);
 
-                await s3Service.uploadFile(fullName, buffer.data, size, {
+                const stored = await s3Service.uploadMediaFile(fullName, buffer.data, size, {
                   'Content-Type': mimetype,
                 });
 
@@ -548,12 +548,13 @@ export class BusinessStartupService extends ChannelStartupService {
                     messageId: createdMessage.id,
                     instanceId: this.instanceId,
                     type: mediaType,
-                    fileName: fullName,
+                    fileName: stored.fileName,
                     mimetype,
+                    contentHash: stored.contentHash,
                   },
                 });
 
-                const mediaUrl = await s3Service.getObjectUrl(fullName);
+                const mediaUrl = await s3Service.getObjectUrl(stored.fileName);
 
                 messageRaw.message.mediaUrl = mediaUrl;
                 if (this.localWebhook.enabled && this.localWebhook.webhookBase64) {

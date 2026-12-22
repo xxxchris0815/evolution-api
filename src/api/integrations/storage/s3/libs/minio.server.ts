@@ -5,6 +5,15 @@ import * as MinIo from 'minio';
 import { join } from 'path';
 import { Readable, Transform } from 'stream';
 
+import {
+  DEDUPE_OBJECT_PREFIX,
+  isDedupeLogicalName,
+  shouldSkipAutomaticBlobDeletion,
+  storeMediaObject,
+  toBuffer,
+  toS3ObjectKey,
+} from './s3-dedupe';
+
 const logger = new Logger('S3 Service');
 
 const BUCKET = new ConfigService().get<S3>('S3');
@@ -12,6 +21,11 @@ const BUCKET = new ConfigService().get<S3>('S3');
 interface Metadata extends MinIo.ItemBucketMetadata {
   'Content-Type': string;
 }
+
+export type StoredMediaFile = {
+  fileName: string;
+  contentHash: string | null;
+};
 
 const minioClient = (() => {
   if (BUCKET?.ENABLE) {
@@ -27,6 +41,15 @@ const minioClient = (() => {
 })();
 
 const bucketName = BUCKET.BUCKET_NAME;
+
+const isDedupeEnabled = () => BUCKET?.DEDUPE === true;
+
+const resolveObjectName = (fileName: string) => {
+  if (isDedupeLogicalName(fileName) || fileName.replace(/\\/g, '/').startsWith('evolution-api/')) {
+    return toS3ObjectKey(fileName);
+  }
+  return join('evolution-api', fileName);
+};
 
 const bucketExists = async () => {
   if (minioClient) {
@@ -78,6 +101,23 @@ const createBucket = async () => {
 
 createBucket();
 
+const objectExists = async (objectName: string): Promise<boolean> => {
+  if (!minioClient) {
+    return false;
+  }
+
+  try {
+    await minioClient.statObject(bucketName, objectName);
+    return true;
+  } catch (error) {
+    const code = error?.code || error?.name;
+    if (code === 'NotFound' || code === 'NoSuchKey' || code === 'NotFoundError') {
+      return false;
+    }
+    throw error;
+  }
+};
+
 const uploadFile = async (fileName: string, file: Buffer | Transform | Readable, size: number, metadata: Metadata) => {
   if (minioClient) {
     const objectName = join('evolution-api', fileName);
@@ -91,10 +131,48 @@ const uploadFile = async (fileName: string, file: Buffer | Transform | Readable,
   }
 };
 
+const uploadMediaFile = async (
+  fileName: string,
+  file: Buffer | Transform | Readable,
+  size: number,
+  metadata: Metadata,
+): Promise<StoredMediaFile> => {
+  if (!isDedupeEnabled()) {
+    await uploadFile(fileName, file, size, metadata);
+    return { fileName, contentHash: null };
+  }
+
+  if (!minioClient) {
+    return { fileName, contentHash: null };
+  }
+
+  const buffer = await toBuffer(file);
+  const stored = await storeMediaObject({
+    dedupeEnabled: true,
+    logicalFileName: fileName,
+    buffer,
+    contentType: metadata['Content-Type'],
+    store: {
+      exists: (objectKey) => objectExists(objectKey),
+      put: async (objectKey, body, contentType) => {
+        await minioClient.putObject(bucketName, objectKey, body, body.length, {
+          'Content-Type': contentType,
+          'custom-header-application': 'evolution-api',
+        });
+      },
+    },
+  });
+
+  return {
+    fileName: stored.fileName,
+    contentHash: stored.contentHash,
+  };
+};
+
 const getObjectUrl = async (fileName: string, expiry?: number) => {
   if (minioClient) {
     try {
-      const objectName = join('evolution-api', fileName);
+      const objectName = resolveObjectName(fileName);
       if (expiry) {
         return await minioClient.presignedGetObject(bucketName, objectName, expiry);
       }
@@ -127,6 +205,10 @@ const uploadTempFile = async (
 const deleteFile = async (folder: string, fileName: string) => {
   if (minioClient) {
     const objectName = join(folder, fileName);
+    if (shouldSkipAutomaticBlobDeletion(objectName) || shouldSkipAutomaticBlobDeletion(fileName)) {
+      logger.warn(`Skipping automatic deletion of shared S3 blob ${objectName}`);
+      return;
+    }
     try {
       return await minioClient.removeObject(bucketName, objectName);
     } catch (error) {
@@ -136,4 +218,40 @@ const deleteFile = async (folder: string, fileName: string) => {
   }
 };
 
-export { BUCKET, deleteFile, getObjectUrl, uploadFile, uploadTempFile };
+const listDedupeBlobKeys = async (): Promise<string[]> => {
+  if (!minioClient) {
+    throw new BadRequestException('S3 storage not configured');
+  }
+
+  const objects: string[] = [];
+  const stream = minioClient.listObjectsV2(bucketName, DEDUPE_OBJECT_PREFIX, true);
+
+  return new Promise((resolve, reject) => {
+    stream.on('data', (obj) => {
+      if (obj?.name) {
+        objects.push(obj.name);
+      }
+    });
+    stream.on('end', () => resolve(objects));
+    stream.on('error', reject);
+  });
+};
+
+const removeObject = async (objectName: string) => {
+  if (!minioClient) {
+    throw new BadRequestException('S3 storage not configured');
+  }
+  await minioClient.removeObject(bucketName, objectName);
+};
+
+export {
+  BUCKET,
+  deleteFile,
+  getObjectUrl,
+  listDedupeBlobKeys,
+  objectExists,
+  removeObject,
+  uploadFile,
+  uploadMediaFile,
+  uploadTempFile,
+};

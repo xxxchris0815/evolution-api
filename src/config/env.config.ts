@@ -377,6 +377,7 @@ export type S3 = {
   REGION?: string;
   SKIP_POLICY?: boolean;
   SAVE_VIDEO?: boolean;
+  DEDUPE?: boolean;
 };
 
 export type CacheConf = { REDIS: CacheConfRedis; LOCAL: CacheConfLocal };
@@ -927,6 +928,7 @@ export class ConfigService {
         REGION: process.env?.S3_REGION,
         SKIP_POLICY: process.env?.S3_SKIP_POLICY === 'true',
         SAVE_VIDEO: process.env?.S3_SAVE_VIDEO === 'true',
+        DEDUPE: process.env?.S3_DEDUPE === 'true',
       },
       AUTHENTICATION: {
         API_KEY: {
