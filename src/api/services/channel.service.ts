@@ -841,7 +841,7 @@ export class ChannelStartupService {
   public hasValidMediaContent(message: any): boolean {
     if (!message?.message) return false;
 
-    const msg = message.message;
+    const msg = message.message?.ephemeralMessage?.message ?? message.message;
 
     // Se só tem messageContextInfo, não é mídia válida
     if (Object.keys(msg).length === 1 && Object.prototype.hasOwnProperty.call(msg, 'messageContextInfo')) {

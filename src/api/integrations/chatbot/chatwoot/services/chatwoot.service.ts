@@ -11,6 +11,17 @@ import {
   transcodeToWhatsAppPtt,
   verifyFfmpegEncoders,
 } from '@api/integrations/chatbot/chatwoot/utils/chatwoot-audio';
+import {
+  buildReferralAttributes,
+  getAdsMessage as extractAdsMessage,
+  isAdsMessage,
+  isBotInitCommand,
+  isLidDigitsUsedAsPhone,
+  isLidJid,
+  isPhoneJid,
+  isUnresolvedLid,
+  resolveChatwootPhoneJid,
+} from '@api/integrations/chatbot/chatwoot/utils/chatwoot-helpers';
 import { chatwootImport } from '@api/integrations/chatbot/chatwoot/utils/chatwoot-import-helper';
 import {
   isChatwootEchoWebhook,
@@ -55,6 +66,13 @@ interface ChatwootMessage {
   isRead?: boolean;
 }
 
+interface WhatsAppErrorStatus {
+  code?: string;
+  keyId?: string;
+  remoteJid?: string;
+  status?: string;
+}
+
 export class ChatwootService {
   private readonly logger = new Logger('ChatwootService');
 
@@ -75,6 +93,9 @@ export class ChatwootService {
   }
 
   private pgClient = postgresClient.getChatwootConnection();
+
+  private lidToPhoneMap: Map<string, { phone: string; timestamp: number }> = new Map();
+  private readonly LID_CACHE_TTL_MS = 3600000;
 
   private async getProvider(instance: InstanceDto): Promise<ChatwootModel | null> {
     const cacheKey = `${instance.instanceName}:getProvider`;
@@ -126,6 +147,51 @@ export class ChatwootService {
 
   public getCache() {
     return this.cache;
+  }
+
+  public async markMessageAsFailed(message: MessageModel, error: WhatsAppErrorStatus) {
+    if (!message?.chatwootMessageId) {
+      return;
+    }
+
+    if (!this.pgClient?.query) {
+      this.logger.warn('Chatwoot database connection not available');
+      return;
+    }
+
+    const metadata = {
+      evolution_error: {
+        status: error.status,
+        code: error.code,
+        key_id: error.keyId,
+        remote_jid: error.remoteJid,
+        at: new Date().toISOString(),
+      },
+    };
+
+    let result: { rowCount: number };
+    try {
+      result = await this.pgClient.query(
+        `
+          UPDATE messages
+          SET
+            status = 3,
+            additional_attributes = COALESCE(additional_attributes, '{}'::jsonb) || $1::jsonb,
+            updated_at = NOW()
+          WHERE id = $2
+        `,
+        [JSON.stringify(metadata), message.chatwootMessageId],
+      );
+    } catch (dbError) {
+      this.logger.error(`Could not mark Chatwoot message ${message.chatwootMessageId} as failed: ${dbError}`);
+      return;
+    }
+
+    this.logger.warn(
+      `Marked Chatwoot message ${message.chatwootMessageId} as failed after WhatsApp ${error.status}${
+        error.code ? ` (${error.code})` : ''
+      }; rows affected: ${result.rowCount}`,
+    );
   }
 
   public async create(instance: InstanceDto, data: ChatwootDto) {
@@ -334,7 +400,8 @@ export class ChatwootService {
           avatar_url: avatar_url,
         };
 
-        if ((jid && jid.includes('@')) || !jid) {
+        // A LID is not a phone number: such a contact is known by its identifier only.
+        if (((jid && jid.includes('@')) || !jid) && !isLidJid(jid)) {
           data['phone_number'] = `+${phoneNumber}`;
         }
       } else {
@@ -356,7 +423,9 @@ export class ChatwootService {
         return null;
       }
 
-      const findContact = await this.findContact(instance, phoneNumber);
+      const findContact = isLidJid(jid)
+        ? await this.findContactByIdentifier(instance, jid)
+        : await this.findContact(instance, phoneNumber);
 
       const contactId = findContact?.id;
 
@@ -648,10 +717,34 @@ export class ChatwootService {
   }
 
   public async createConversation(instance: InstanceDto, body: any) {
-    const isLid = body.key.addressingMode === 'lid';
+    const isLid = body.key.addressingMode === 'lid' || isLidJid(body.key.remoteJid);
     const isGroup = body.key.remoteJid.endsWith('@g.us');
-    const phoneNumber = isLid && !isGroup ? body.key.remoteJidAlt : body.key.remoteJid;
+    // remoteJidAlt is missing when WhatsApp did not send the phone number with a
+    // LID message; keep the LID rather than undefined until it can be resolved.
+    let phoneNumber = resolveChatwootPhoneJid(body.key, isGroup);
     const { remoteJid } = body.key;
+
+    if (isLid && !isGroup) {
+      const resolvedPhone = await this.resolveLidToPhone(instance, body.key);
+
+      if (resolvedPhone && resolvedPhone !== remoteJid) {
+        this.logger.verbose(`LID detected and resolved: ${remoteJid} → ${resolvedPhone}`);
+        phoneNumber = resolvedPhone;
+
+        if (isPhoneJid(body.key.remoteJidAlt)) {
+          this.saveLidMapping(remoteJid, body.key.remoteJidAlt);
+        }
+      } else if (isPhoneJid(body.key.remoteJidAlt)) {
+        phoneNumber = body.key.remoteJidAlt;
+        this.saveLidMapping(remoteJid, body.key.remoteJidAlt);
+        this.logger.verbose(`Using remoteJidAlt for LID: ${remoteJid} → ${phoneNumber}`);
+      }
+    }
+
+    // A LID that could not be resolved is not a phone number: such a contact is
+    // looked up by identifier only, never by phone.
+    const unresolvedLid = isUnresolvedLid(phoneNumber);
+
     const cacheKey = `${instance.instanceName}:createConversation-${remoteJid}`;
     const lockKey = `${instance.instanceName}:lock:createConversation-${remoteJid}`;
     const maxWaitTime = 5000; // 5 seconds
@@ -660,8 +753,21 @@ export class ChatwootService {
 
     try {
       // Processa atualização de contatos já criados @lid
-      if (phoneNumber && remoteJid && !isGroup) {
+      if (phoneNumber && remoteJid && !isGroup && !unresolvedLid) {
         const contact = await this.findContact(instance, phoneNumber.split('@')[0]);
+
+        // A contact created while only the LID was known has no phone number;
+        // give it the phone number now instead of creating a second contact.
+        if (!contact && isLidJid(remoteJid)) {
+          const lidContact = await this.findContactByIdentifier(instance, remoteJid);
+          if (lidContact) {
+            await this.updateContact(instance, lidContact.id, {
+              identifier: phoneNumber,
+              phone_number: `+${phoneNumber.split('@')[0]}`,
+            });
+          }
+        }
+
         if (contact && contact.identifier !== remoteJid) {
           this.logger.verbose(
             `Identifier needs update: (contact.identifier: ${contact.identifier}, phoneNumber: ${phoneNumber}, body.key.remoteJidAlt: ${remoteJid}`,
@@ -751,7 +857,8 @@ export class ChatwootService {
           const group = await this.waMonitor.waInstances[instance.instanceName].client.groupMetadata(chatId);
           this.logger.verbose(`Group metadata: JID:${group.JID} - Subject:${group?.subject || group?.Name}`);
 
-          const participantJid = isLid && !body.key.fromMe ? body.key.participantAlt : body.key.participant;
+          const participantJid =
+            isLid && !body.key.fromMe ? body.key.participantAlt || body.key.participant : body.key.participant;
           nameContact = `${group.subject} (GROUP)`;
 
           const picture_url = await this.waMonitor.waInstances[instance.instanceName].profilePicture(
@@ -788,7 +895,9 @@ export class ChatwootService {
         this.logger.verbose(`Contact profile picture URL: ${JSON.stringify(picture_url)}`);
 
         this.logger.verbose(`Searching contact for: ${chatId}`);
-        let contact = await this.findContact(instance, chatId);
+        let contact = unresolvedLid
+          ? await this.findContactByIdentifier(instance, phoneNumber)
+          : await this.findContact(instance, chatId);
 
         if (contact) {
           this.logger.verbose(`Found contact: ID:${contact.id} - Name:${contact.name}`);
@@ -949,6 +1058,7 @@ export class ChatwootService {
     messageBody?: any,
     sourceId?: string,
     quotedMsg?: MessageModel,
+    referral?: Record<string, string>,
   ) {
     const client = await this.clientCw(instance);
 
@@ -961,6 +1071,11 @@ export class ChatwootService {
 
     const sourceReplyId = quotedMsg?.chatwootMessageId || null;
 
+    const contentAttributes: Record<string, unknown> = { ...replyToIds };
+    if (referral) {
+      contentAttributes.referral = referral;
+    }
+
     const message = await client.messages.create({
       accountId: this.provider.accountId,
       conversationId: conversationId,
@@ -970,9 +1085,7 @@ export class ChatwootService {
         attachments: attachments,
         private: privateMessage || false,
         source_id: sourceId,
-        content_attributes: {
-          ...replyToIds,
-        },
+        content_attributes: contentAttributes,
         source_reply_id: sourceReplyId ? sourceReplyId.toString() : null,
       },
     });
@@ -1114,6 +1227,7 @@ export class ChatwootService {
     sourceId?: string,
     quotedMsg?: MessageModel,
     contentType?: string,
+    referral?: Record<string, string>,
   ) {
     if (sourceId && this.isImportHistoryAvailable()) {
       const messageAlreadySaved = await chatwootImport.getExistingSourceIds([sourceId], conversationId);
@@ -1140,15 +1254,22 @@ export class ChatwootService {
 
     const sourceReplyId = quotedMsg?.chatwootMessageId || null;
 
+    let contentAttributes: Record<string, unknown> = {};
+
     if (messageBody && instance) {
       const replyToIds = await this.getReplyToIds(messageBody, instance);
 
       if (replyToIds.in_reply_to || replyToIds.in_reply_to_external_id) {
-        const content = JSON.stringify({
-          ...replyToIds,
-        });
-        data.append('content_attributes', content);
+        contentAttributes = { ...contentAttributes, ...replyToIds };
       }
+    }
+
+    if (referral) {
+      contentAttributes = { ...contentAttributes, referral };
+    }
+
+    if (Object.keys(contentAttributes).length > 0) {
+      data.append('content_attributes', JSON.stringify(contentAttributes));
     }
 
     if (sourceReplyId) {
@@ -1488,7 +1609,7 @@ export class ChatwootService {
       if (chatId === '123456' && body.message_type === 'outgoing') {
         const command = messageReceived.replace('/', '');
 
-        if (cwBotContact && (command.includes('init') || command.includes('iniciar'))) {
+        if (cwBotContact && isBotInitCommand(command)) {
           const state = waInstance?.connectionStatus?.state;
 
           if (state !== 'open') {
@@ -1892,24 +2013,7 @@ export class ChatwootService {
   }
 
   private getAdsMessage(msg: any) {
-    interface AdsMessage {
-      title: string;
-      body: string;
-      thumbnailUrl: string;
-      sourceUrl: string;
-    }
-
-    const adsMessage: AdsMessage | undefined = {
-      title: msg.extendedTextMessage?.contextInfo?.externalAdReply?.title || msg.contextInfo?.externalAdReply?.title,
-      body: msg.extendedTextMessage?.contextInfo?.externalAdReply?.body || msg.contextInfo?.externalAdReply?.body,
-      thumbnailUrl:
-        msg.extendedTextMessage?.contextInfo?.externalAdReply?.thumbnailUrl ||
-        msg.contextInfo?.externalAdReply?.thumbnailUrl,
-      sourceUrl:
-        msg.extendedTextMessage?.contextInfo?.externalAdReply?.sourceUrl || msg.contextInfo?.externalAdReply?.sourceUrl,
-    };
-
-    return adsMessage;
+    return extractAdsMessage(msg);
   }
 
   private getReactionMessage(msg: any) {
@@ -2163,6 +2267,26 @@ export class ChatwootService {
         }
       }
 
+      if (body?.key?.remoteJid && isLidJid(body.key.remoteJid) && !body.key.remoteJid.endsWith('@g.us')) {
+        const originalJid = body.key.remoteJid;
+        const resolvedPhone = await this.resolveLidToPhone(instance, body.key);
+
+        if (resolvedPhone && resolvedPhone !== originalJid) {
+          this.logger.verbose(`Event LID resolved: ${originalJid} → ${resolvedPhone}`);
+          body.key.remoteJid = resolvedPhone;
+
+          if (isPhoneJid(body.key.remoteJidAlt)) {
+            this.saveLidMapping(originalJid, body.key.remoteJidAlt);
+          }
+        } else if (isPhoneJid(body.key.remoteJidAlt)) {
+          this.logger.verbose(`Using remoteJidAlt for event: ${originalJid} → ${body.key.remoteJidAlt}`);
+          body.key.remoteJid = body.key.remoteJidAlt;
+          this.saveLidMapping(originalJid, body.key.remoteJidAlt);
+        } else {
+          this.logger.warn(`Could not resolve LID for event, keeping original: ${originalJid}`);
+        }
+      }
+
       if (event === 'messages.upsert' || event === 'send.message') {
         this.logger.info(`[${event}] New message received - Instance: ${JSON.stringify(body, null, 2)}`);
         if (body.key.remoteJid === 'status@broadcast') {
@@ -2411,34 +2535,7 @@ export class ChatwootService {
           return;
         }
 
-        const isAdsMessage = (adsMessage && adsMessage.title) || adsMessage.body || adsMessage.thumbnailUrl;
-        if (isAdsMessage) {
-          const imgBuffer = await axios.get(adsMessage.thumbnailUrl, { responseType: 'arraybuffer' });
-
-          const extension = mimeTypes.extension(imgBuffer.headers['content-type']);
-          const mimeType = extension && mimeTypes.lookup(extension);
-
-          if (!mimeType) {
-            this.logger.warn('mimetype of Ads message not found');
-            return;
-          }
-
-          const random = Math.random().toString(36).substring(7);
-          const nameFile = `${random}.${mimeTypes.extension(mimeType)}`;
-          const fileData = Buffer.from(imgBuffer.data, 'binary');
-
-          const img = await Jimp.read(fileData);
-          await img.cover({
-            w: 320,
-            h: 180,
-          });
-          const processedBuffer = await img.getBuffer(JimpMime.png);
-
-          const fileStream = new Readable();
-          fileStream._read = () => {}; // _read is required but you can noop it
-          fileStream.push(processedBuffer);
-          fileStream.push(null);
-
+        if (isAdsMessage(adsMessage)) {
           const truncStr = (str: string, len: number) => {
             if (!str) return '';
 
@@ -2447,16 +2544,86 @@ export class ChatwootService {
 
           const title = truncStr(adsMessage.title, 40);
           const description = truncStr(adsMessage?.body, 75);
+          const referralAttributes = buildReferralAttributes(adsMessage);
+          const adCaption = `${bodyMessage}\n\n\n**${title}**\n${description}\n${adsMessage.sourceUrl}`;
+
+          const sendWithoutThumbnail = async () => {
+            const send = await this.createMessage(
+              instance,
+              getConversation,
+              adCaption,
+              messageType,
+              false,
+              [],
+              body,
+              'WAID:' + body.key.id,
+              quotedMsg,
+              referralAttributes,
+            );
+
+            if (!send) {
+              this.logger.warn('message not sent');
+              return;
+            }
+
+            return send;
+          };
+
+          if (!adsMessage.thumbnailUrl) {
+            return sendWithoutThumbnail();
+          }
+
+          let imgBuffer;
+          try {
+            imgBuffer = await axios.get(adsMessage.thumbnailUrl, { responseType: 'arraybuffer' });
+          } catch (error) {
+            this.logger.warn(`Failed to download ads thumbnail: ${error?.message || error}`);
+            return sendWithoutThumbnail();
+          }
+
+          const extension = mimeTypes.extension(imgBuffer.headers['content-type']);
+          const mimeType = extension && mimeTypes.lookup(extension);
+
+          if (!mimeType) {
+            this.logger.warn('mimetype of Ads message not found');
+            return sendWithoutThumbnail();
+          }
+
+          const random = Math.random().toString(36).substring(7);
+          const nameFile = `${random}.${mimeTypes.extension(mimeType)}`;
+          const fileData = Buffer.from(imgBuffer.data, 'binary');
+
+          let processedBuffer: Buffer = fileData;
+          try {
+            const img = await Jimp.read(fileData);
+            await img.cover({
+              w: 320,
+              h: 180,
+            });
+            processedBuffer = await img.getBuffer(JimpMime.png);
+          } catch (error) {
+            this.logger.warn(
+              `Failed to process ads thumbnail with Jimp, sending raw image: ${error?.message || error}`,
+            );
+          }
+
+          const fileStream = new Readable();
+          fileStream._read = () => {}; // _read is required but you can noop it
+          fileStream.push(processedBuffer);
+          fileStream.push(null);
 
           const send = await this.sendData(
             getConversation,
             fileStream,
             nameFile,
             messageType,
-            `${bodyMessage}\n\n\n**${title}**\n${description}\n${adsMessage.sourceUrl}`,
+            adCaption,
             instance,
             body,
             'WAID:' + body.key.id,
+            quotedMsg,
+            undefined,
+            referralAttributes,
           );
 
           if (!send) {
@@ -2911,5 +3078,71 @@ export class ChatwootService {
     } catch {
       return;
     }
+  }
+
+  private saveLidMapping(lid: string, phoneNumber: string) {
+    if (!lid || !phoneNumber || !isLidJid(lid) || !isPhoneJid(phoneNumber)) {
+      return;
+    }
+
+    this.cleanLidCache();
+    this.lidToPhoneMap.set(lid, {
+      phone: phoneNumber,
+      timestamp: Date.now(),
+    });
+
+    this.logger.verbose(`LID mapping saved: ${lid} → ${phoneNumber}`);
+  }
+
+  private cleanLidCache() {
+    const now = Date.now();
+    this.lidToPhoneMap.forEach((value, lid) => {
+      if (now - value.timestamp > this.LID_CACHE_TTL_MS) {
+        this.lidToPhoneMap.delete(lid);
+      }
+    });
+  }
+
+  /**
+   * Resolve a LID to a phone JID. Returns the original LID when it cannot be mapped,
+   * so callers never treat unresolved LID digits as a WhatsApp number.
+   */
+  private async resolveLidToPhone(instance: InstanceDto, messageKey: any): Promise<string | null> {
+    const { remoteJid, remoteJidAlt } = messageKey;
+
+    if (!remoteJid || !isLidJid(remoteJid)) {
+      return remoteJid;
+    }
+
+    const cached = this.lidToPhoneMap.get(remoteJid);
+    if (cached) {
+      this.logger.verbose(`LID resolved from cache: ${remoteJid} → ${cached.phone}`);
+      return cached.phone;
+    }
+
+    if (isPhoneJid(remoteJidAlt)) {
+      this.saveLidMapping(remoteJid, remoteJidAlt);
+      this.logger.verbose(`LID resolved from remoteJidAlt: ${remoteJid} → ${remoteJidAlt}`);
+      return remoteJidAlt;
+    }
+
+    try {
+      const contact = await this.findContactByIdentifier(instance, remoteJid);
+      const phoneDigits = contact?.phone_number?.replace(/\D/g, '');
+
+      // Contacts created from a LID carry the LID digits as phone_number.
+      // That is not a WhatsApp number and must not be used as one.
+      if (phoneDigits && !isLidDigitsUsedAsPhone(remoteJid, phoneDigits)) {
+        const phoneNumber = phoneDigits + '@s.whatsapp.net';
+        this.saveLidMapping(remoteJid, phoneNumber);
+        this.logger.verbose(`LID resolved from database: ${remoteJid} → ${phoneNumber}`);
+        return phoneNumber;
+      }
+    } catch (error) {
+      this.logger.warn(`Error resolving LID from database: ${error}`);
+    }
+
+    this.logger.warn(`Could not resolve LID: ${remoteJid}`);
+    return remoteJid;
   }
 }

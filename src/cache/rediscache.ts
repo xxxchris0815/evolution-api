@@ -74,6 +74,22 @@ export class RedisCache implements ICache {
     }
   }
 
+  async hFields(key: string, prefix: string) {
+    try {
+      const match = `${prefix.replace(/[*?[\]\\]/g, '\\$&')}*`;
+      // HSCAN can return the same field more than once while the hash is rehashed.
+      const fields = new Set<string>();
+      for await (const field of this.client.hScanNoValuesIterator(this.buildKey(key), { MATCH: match, COUNT: 500 })) {
+        fields.add(field.toString());
+      }
+
+      return [...fields];
+    } catch (error) {
+      this.logger.error(error);
+      return [];
+    }
+  }
+
   async hDelete(key: string, field: string) {
     try {
       return await this.client.hDel(this.buildKey(key), field);
