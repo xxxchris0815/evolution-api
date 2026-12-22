@@ -103,6 +103,7 @@ import { jsonPath } from '@utils/jsonPath';
 import { makeProxyAgent, makeProxyAgentUndici } from '@utils/makeProxyAgent';
 import { getOnWhatsappCache, saveOnWhatsappCache } from '@utils/onWhatsappCache';
 import { withPublicHttpAgents } from '@utils/outboundAddress';
+import { toPrismaMessageData } from '@utils/prismaMessageData';
 import { status } from '@utils/renderStatus';
 import {
   getConditionalReveal,
@@ -1115,7 +1116,10 @@ export class BaileysStartupService extends ChannelStartupService {
         });
 
         if (this.configService.get<Database>('DATABASE').SAVE_DATA.HISTORIC) {
-          await this.prismaRepository.message.createMany({ data: messagesRaw, skipDuplicates: true });
+          await this.prismaRepository.message.createMany({
+            data: messagesRaw.map((message) => toPrismaMessageData(message)),
+            skipDuplicates: true,
+          });
         }
 
         if (
@@ -1457,8 +1461,7 @@ export class BaileysStartupService extends ChannelStartupService {
           }
 
           if (this.configService.get<Database>('DATABASE').SAVE_DATA.NEW_MESSAGE) {
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { pollUpdates, scheduled, ...messageData } = messageRaw;
+            const messageData = toPrismaMessageData(messageRaw);
             const existingScheduled =
               messageRaw.scheduled?.status === 'revealed'
                 ? await this.prismaRepository.message.findFirst({
@@ -1554,7 +1557,10 @@ export class BaileysStartupService extends ChannelStartupService {
 
                     messageRaw.message.mediaUrl = mediaUrl;
 
-                    await this.prismaRepository.message.update({ where: { id: msg.id }, data: messageRaw });
+                    await this.prismaRepository.message.update({
+                      where: { id: msg.id },
+                      data: toPrismaMessageData(messageRaw),
+                    });
                   }
                 } catch (error) {
                   this.logger.error(['Error on upload file to minio', error?.message, error?.stack]);
@@ -2734,7 +2740,7 @@ export class BaileysStartupService extends ChannelStartupService {
       }
 
       if (this.configService.get<Database>('DATABASE').SAVE_DATA.NEW_MESSAGE) {
-        const msg = await this.prismaRepository.message.create({ data: messageRaw });
+        const msg = await this.prismaRepository.message.create({ data: toPrismaMessageData(messageRaw) });
 
         if (isMedia && this.configService.get<S3>('S3').ENABLE) {
           try {
@@ -2779,7 +2785,10 @@ export class BaileysStartupService extends ChannelStartupService {
 
               messageRaw.message.mediaUrl = mediaUrl;
 
-              await this.prismaRepository.message.update({ where: { id: msg.id }, data: messageRaw });
+              await this.prismaRepository.message.update({
+                where: { id: msg.id },
+                data: toPrismaMessageData(messageRaw),
+              });
             }
           } catch (error) {
             this.logger.error(['Error on upload file to minio', error?.message, error?.stack]);

@@ -9,6 +9,7 @@ import { validate } from 'jsonschema';
 import { eventListIncludes, globalEventEnabled, normalizeEventNames } from '../../src/utils/eventName';
 import { redactInstanceSecrets } from '../../src/utils/instanceSecrets';
 import { isInternalAddress } from '../../src/utils/outboundAddress';
+import { toPrismaMessageData } from '../../src/utils/prismaMessageData';
 import {
   isFutureSchedule,
   isScheduledUnschedule,
@@ -93,6 +94,47 @@ describe('scheduled messages', () => {
     assert.match(service, /option\.scheduledTimestamp = scheduledTimestamp/);
     assert.match(service, /this\.client\.unscheduleMessage/);
     assert.match(service, /MESSAGE_UNSCHEDULE|isScheduledUnschedule/);
+  });
+
+  it('strips scheduled before Prisma persistence and keeps it on the HTTP response', () => {
+    const messageRaw = {
+      key: { id: 'SCHED1', remoteJid: '5511999999999@s.whatsapp.net', fromMe: true },
+      messageType: 'conditionalRevealMessage',
+      message: { conditionalRevealMessage: { revealKeyId: 'reveal-1' } },
+      instanceId: 'instance-1',
+      scheduled: { status: 'pending', scheduledTimestamp: 1799593200 },
+    };
+
+    const prismaCreates: unknown[] = [];
+    const prismaRepository = {
+      message: {
+        create: ({ data }: { data: Record<string, unknown> }) => {
+          prismaCreates.push(data);
+          if ('scheduled' in data) {
+            throw new Error('Unknown argument `scheduled`');
+          }
+          return { id: 'db-1', ...data };
+        },
+      },
+    };
+
+    prismaRepository.message.create({ data: toPrismaMessageData(messageRaw) });
+
+    assert.equal(prismaCreates.length, 1);
+    assert.equal('scheduled' in (prismaCreates[0] as Record<string, unknown>), false);
+    assert.equal((prismaCreates[0] as { key: { id: string } }).key.id, 'SCHED1');
+
+    const httpResponse = {
+      ...messageRaw,
+      scheduled: { status: 'pending', scheduledTimestamp: 1799593200 },
+    };
+    assert.equal(httpResponse.key.id, 'SCHED1');
+    assert.deepEqual(httpResponse.scheduled, { status: 'pending', scheduledTimestamp: 1799593200 });
+
+    const service = read('src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts');
+    assert.match(service, /message\.create\(\{ data: toPrismaMessageData\(messageRaw\) \}\)/);
+    assert.match(service, /scheduled: \{ status: 'pending', scheduledTimestamp \}/);
+    assert.match(service, /sendDataWebhook\(Events\.SEND_MESSAGE, messageRaw\)/);
   });
 });
 
