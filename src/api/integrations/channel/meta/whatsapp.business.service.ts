@@ -1571,6 +1571,10 @@ export class BusinessStartupService extends ChannelStartupService {
     );
   }
 
+  public async carouselMessage() {
+    throw new BadRequestException('Method not available on WhatsApp Business API');
+  }
+
   public async listMessage(data: SendListDto) {
     const sectionsItems = {
       title: data.sections.map((list) => list.title),
@@ -1764,6 +1768,18 @@ export class BusinessStartupService extends ChannelStartupService {
   public async markMessageAsRead() {
     throw new BadRequestException('Method not available on WhatsApp Business API');
   }
+  public async markMessageAsPlayed() {
+    throw new BadRequestException('Method not available on WhatsApp Business API');
+  }
+  public async getLid() {
+    throw new BadRequestException('Method not available on WhatsApp Business API');
+  }
+  public async baileysDecryptPollVote() {
+    throw new BadRequestException('Method not available on WhatsApp Business API');
+  }
+  public async fetchChannels() {
+    throw new BadRequestException('Method not available on WhatsApp Business API');
+  }
   public async archiveChat() {
     throw new BadRequestException('Method not available on WhatsApp Business API');
   }
@@ -1851,6 +1867,9 @@ export class BusinessStartupService extends ChannelStartupService {
   public async updateGSetting() {
     throw new BadRequestException('Method not available on WhatsApp Business API');
   }
+  public async updateMemberAddMode() {
+    throw new BadRequestException('Method not available on WhatsApp Business API');
+  }
   public async toggleEphemeral() {
     throw new BadRequestException('Method not available on WhatsApp Business API');
   }
@@ -1861,6 +1880,9 @@ export class BusinessStartupService extends ChannelStartupService {
     throw new BadRequestException('Method not available on WhatsApp Business API');
   }
   public async handleLabel() {
+    throw new BadRequestException('Method not available on WhatsApp Business API');
+  }
+  public async syncLabels() {
     throw new BadRequestException('Method not available on WhatsApp Business API');
   }
   public async receiveMobileCode() {

@@ -190,6 +190,19 @@ export class SendListDto extends Metadata {
   sections: Section[];
 }
 
+export class CarouselCard {
+  title?: string;
+  body: string;
+  footer?: string;
+  imageUrl?: string;
+  buttons: Button[];
+}
+
+export class SendCarouselDto extends Metadata {
+  body: string;
+  cards: CarouselCard[];
+}
+
 export class ContactMessage {
   fullName: string;
   wuid: string;
