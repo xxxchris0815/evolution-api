@@ -24,6 +24,7 @@
     "prepare": "husky",
     "postinstall": "node scripts/patch-whatsapp-rust-bridge.js && node scripts/patch-baileys-status-ack.js",
     "smoke:dist": "node scripts/smoke-dist.js",
+    "s3:cleanup-orphans": "tsx ./src/utils/s3-cleanup-orphans.ts",
     "build:docker": "tsc --noEmit && tsup --config tsup.docker.config.ts && node scripts/smoke-dist.js"
   },
   "repository": {

@@ -493,11 +493,11 @@ export class EvolutionStartupService extends ChannelStartupService {
 
               const fullName = join(`${this.instance.id}`, messageRaw.key.remoteJid, mediaType, fileName);
 
-              await s3Service.uploadFile(fullName, buffer, size, {
+              const stored = await s3Service.uploadMediaFile(fullName, buffer, size, {
                 'Content-Type': mimetype,
               });
 
-              const mediaUrl = await s3Service.getObjectUrl(fullName);
+              const mediaUrl = await s3Service.getObjectUrl(stored.fileName);
 
               messageRaw.message.mediaUrl = mediaUrl;
             }
