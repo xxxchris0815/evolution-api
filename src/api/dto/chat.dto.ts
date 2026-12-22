@@ -14,6 +14,7 @@ export class OnWhatsAppDto {
     public readonly number: string,
     public readonly name?: string,
     public readonly lid?: string,
+    public readonly username?: string,
   ) {}
 }
 
@@ -126,4 +127,34 @@ export class UpdateMessageDto extends Metadata {
 export class BlockUserDto {
   number: string;
   status: 'block' | 'unblock';
+}
+
+export class UpdateContactDto {
+  number: string;
+  fullName: string;
+  firstName?: string;
+  saveOnPrimaryAddressbook?: boolean;
+}
+
+export class ResolveUsernameDto {
+  username: string;
+  key?: string;
+}
+
+export class CheckUsernameDto {
+  username: string;
+}
+
+export class UpdateUsernameDto {
+  username?: string;
+  remove?: boolean;
+}
+
+export class UpdateUsernameKeyDto {
+  key?: string;
+  remove?: boolean;
+}
+
+export class FetchUsernamesDto {
+  numbers: string[];
 }

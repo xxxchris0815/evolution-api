@@ -4,6 +4,7 @@ import { WAMonitoringService } from '@api/services/monitor.service';
 import { wa } from '@api/types/wa.types';
 import { configService, Log, Webhook } from '@config/env.config';
 import { Logger } from '@config/logger.config';
+import { eventListIncludes, globalEventEnabled } from '@utils/eventName';
 // import { BadRequestException } from '@exceptions';
 import axios, { AxiosInstance } from 'axios';
 import * as jwt from 'jsonwebtoken';
@@ -27,6 +28,8 @@ export class WebhookController extends EventController implements EventControlle
     } else {
       if (0 === data.webhook.events.length) {
         data.webhook.events = EventController.events;
+      } else {
+        data.webhook.events = EventController.normalizeEvents(data.webhook.events);
       }
     }
 
@@ -103,7 +106,7 @@ export class WebhookController extends EventController implements EventControlle
     };
 
     if (local && instance?.enabled) {
-      if (Array.isArray(webhookLocal) && webhookLocal.includes(we)) {
+      if (eventListIncludes(webhookLocal, we)) {
         let baseURL: string;
 
         if (instance?.webhookByEvents) {
@@ -150,7 +153,7 @@ export class WebhookController extends EventController implements EventControlle
     }
 
     if (webhookConfig.GLOBAL?.ENABLED) {
-      if (webhookConfig.EVENTS[we]) {
+      if (globalEventEnabled(webhookConfig.EVENTS as unknown as Record<string, boolean>, we)) {
         let globalURL = webhookConfig.GLOBAL.URL;
 
         if (webhookConfig.GLOBAL.WEBHOOK_BY_EVENTS) {

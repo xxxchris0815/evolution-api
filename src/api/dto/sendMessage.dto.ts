@@ -14,6 +14,8 @@ export class Options {
   mentionsEveryOne?: boolean;
   mentioned?: string[];
   webhookUrl?: string;
+  /** Unix seconds, milliseconds, or a Date. Used by scheduled sends. */
+  scheduledTimestamp?: Date | number;
 }
 
 export class MediaMessage {
@@ -24,6 +26,7 @@ export class MediaMessage {
   fileName?: string;
   // url or base64
   media: string;
+  gifPlayback?: boolean | string;
 }
 
 export class StatusMessage {
@@ -119,6 +122,7 @@ export class SendMediaDto extends Metadata {
   fileName?: string;
   // url or base64
   media: string;
+  gifPlayback?: boolean | string;
 }
 
 export class SendPtvDto extends Metadata {
@@ -208,4 +212,47 @@ export class SendContactDto extends Metadata {
 export class SendReactionDto {
   key: proto.IMessageKey;
   reaction: string;
+}
+
+export class SendPollVoteDto {
+  key: proto.IMessageKey;
+  options: string[];
+  jidMode?: 'auto' | 'lid' | 'pn';
+}
+
+export class SendEventResponseDto {
+  key: proto.IMessageKey;
+  response: 'going' | 'maybe' | 'not_going';
+  extraGuestCount?: number;
+  jidMode?: 'auto' | 'lid' | 'pn';
+}
+
+export class SendProductDto extends Metadata {
+  productId: string;
+  businessOwnerJid: string;
+  productImage: string;
+  retailerId?: string;
+  title?: string;
+  description?: string;
+  currencyCode?: string;
+  priceAmount1000?: number;
+  url?: string;
+  productImageCount?: number;
+  caption?: string;
+}
+
+export class SendScheduledDto extends Metadata {
+  scheduledTimestamp: string | number;
+  text?: string;
+  mediatype?: 'image' | 'video';
+  media?: string;
+  mimetype?: string;
+  caption?: string;
+  fileName?: string;
+  gifPlayback?: boolean | string;
+}
+
+export class CancelScheduledDto {
+  number?: string;
+  key: proto.IMessageKey;
 }

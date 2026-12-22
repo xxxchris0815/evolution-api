@@ -10,6 +10,7 @@ import { Events, Integration, wa } from '@api/types/wa.types';
 import { Auth, Chatwoot, ConfigService, HttpServer, WaBusiness } from '@config/env.config';
 import { Logger } from '@config/logger.config';
 import { BadRequestException, InternalServerErrorException, UnauthorizedException } from '@exceptions';
+import { redactInstanceSecrets } from '@utils/instanceSecrets';
 import { delay } from 'baileys';
 import { isArray, isURL } from 'class-validator';
 import EventEmitter2 from 'eventemitter2';
@@ -36,6 +37,8 @@ export class InstanceController {
 
   public async createInstance(instanceData: InstanceDto) {
     try {
+      instanceData.instanceName = instanceData.instanceName?.trim();
+
       const instance = channelController.init(instanceData, {
         configService: this.configService,
         eventEmitter: this.eventEmitter,
@@ -405,6 +408,8 @@ export class InstanceController {
 
   public async fetchInstances({ instanceName, instanceId, number }: InstanceDto, key: string) {
     const env = this.configService.get<Auth>('AUTHENTICATION').API_KEY;
+    const exposeToken = this.configService.get<Auth>('AUTHENTICATION').EXPOSE_IN_FETCH_INSTANCES;
+    const hideTokens = (instances: any[]) => (exposeToken ? instances : redactInstanceSecrets(instances));
 
     if (env.KEY !== key) {
       const instancesByKey = await this.prismaRepository.instance.findMany({
@@ -418,19 +423,19 @@ export class InstanceController {
       if (instancesByKey.length > 0) {
         const names = instancesByKey.map((instance) => instance.name);
 
-        return this.waMonitor.instanceInfo(names);
+        return hideTokens(await this.waMonitor.instanceInfo(names));
       } else {
         throw new UnauthorizedException();
       }
     }
 
     if (instanceId || number) {
-      return this.waMonitor.instanceInfoById(instanceId, number);
+      return hideTokens(await this.waMonitor.instanceInfoById(instanceId, number));
     }
 
     const instanceNames = instanceName ? [instanceName] : null;
 
-    return this.waMonitor.instanceInfo(instanceNames);
+    return hideTokens(await this.waMonitor.instanceInfo(instanceNames));
   }
 
   public async setPresence({ instanceName }: InstanceDto, data: SetPresenceDto) {

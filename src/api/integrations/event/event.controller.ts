@@ -94,6 +94,8 @@ export class EventController {
     } else {
       if (0 === data[this.name].events.length) {
         data[this.name].events = EventController.events;
+      } else {
+        data[this.name].events = EventController.normalizeEvents(data[this.name].events);
       }
     }
 
@@ -155,6 +157,7 @@ export class EventController {
     'CHATS_DELETE',
     'GROUPS_UPSERT',
     'GROUP_UPDATE',
+    'GROUPS_UPDATE',
     'GROUP_PARTICIPANTS_UPDATE',
     'CONNECTION_UPDATE',
     'LABELS_EDIT',
@@ -173,4 +176,12 @@ export class EventController {
     'TEMPLATE_COMPONENTS_UPDATE',
     'META_WEBHOOK',
   ];
+
+  public static readonly legacyEvents: Record<string, string> = { GROUP_UPDATE: 'GROUPS_UPDATE' };
+
+  public static readonly acceptedEvents = [...EventController.events];
+
+  public static normalizeEvents(events: string[]): string[] {
+    return [...new Set(events.map((event) => EventController.legacyEvents[event] ?? event))];
+  }
 }

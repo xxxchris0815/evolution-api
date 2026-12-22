@@ -1,15 +1,20 @@
 import { RouterBroker } from '@api/abstract/abstract.router';
 import {
+  CancelScheduledDto,
   SendAudioDto,
   SendButtonsDto,
   SendContactDto,
   SendEventDto,
+  SendEventResponseDto,
   SendListDto,
   SendLocationDto,
   SendMediaDto,
   SendPollDto,
+  SendPollVoteDto,
+  SendProductDto,
   SendPtvDto,
   SendReactionDto,
+  SendScheduledDto,
   SendStatusDto,
   SendStickerDto,
   SendTemplateDto,
@@ -19,14 +24,19 @@ import { sendMessageController } from '@api/server.module';
 import {
   audioMessageSchema,
   buttonsMessageSchema,
+  cancelScheduledMessageSchema,
   contactMessageSchema,
   eventMessageSchema,
+  eventResponseMessageSchema,
   listMessageSchema,
   locationMessageSchema,
   mediaMessageSchema,
   pollMessageSchema,
+  pollVoteMessageSchema,
+  productMessageSchema,
   ptvMessageSchema,
   reactionMessageSchema,
+  scheduledMessageSchema,
   statusMessageSchema,
   stickerMessageSchema,
   templateMessageSchema,
@@ -198,6 +208,56 @@ export class MessageRouter extends RouterBroker {
           schema: buttonsMessageSchema,
           ClassRef: SendButtonsDto,
           execute: (instance, data) => sendMessageController.sendButtons(instance, data),
+        });
+
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('sendPollVote'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<SendPollVoteDto>({
+          request: req,
+          schema: pollVoteMessageSchema,
+          ClassRef: SendPollVoteDto,
+          execute: (instance, data) => sendMessageController.sendPollVote(instance, data),
+        });
+
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('sendEventResponse'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<SendEventResponseDto>({
+          request: req,
+          schema: eventResponseMessageSchema,
+          ClassRef: SendEventResponseDto,
+          execute: (instance, data) => sendMessageController.sendEventResponse(instance, data),
+        });
+
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('sendProduct'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<SendProductDto>({
+          request: req,
+          schema: productMessageSchema,
+          ClassRef: SendProductDto,
+          execute: (instance, data) => sendMessageController.sendProduct(instance, data),
+        });
+
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('sendScheduled'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<SendScheduledDto>({
+          request: req,
+          schema: scheduledMessageSchema,
+          ClassRef: SendScheduledDto,
+          execute: (instance, data) => sendMessageController.sendScheduled(instance, data),
+        });
+
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('cancelScheduled'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<CancelScheduledDto>({
+          request: req,
+          schema: cancelScheduledMessageSchema,
+          ClassRef: CancelScheduledDto,
+          execute: (instance, data) => sendMessageController.cancelScheduled(instance, data),
         });
 
         return res.status(HttpStatus.CREATED).json(response);

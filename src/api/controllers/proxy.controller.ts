@@ -5,6 +5,7 @@ import { ProxyService } from '@api/services/proxy.service';
 import { Logger } from '@config/logger.config';
 import { BadRequestException, NotFoundException } from '@exceptions';
 import { makeProxyAgent } from '@utils/makeProxyAgent';
+import { resolvePublicHost } from '@utils/outboundAddress';
 import axios from 'axios';
 
 const logger = new Logger('ProxyController');
@@ -29,6 +30,7 @@ export class ProxyController {
     }
 
     if (data.host) {
+      await resolvePublicHost(data.host);
       const testProxy = await this.testProxy(data);
       if (!testProxy) {
         throw new BadRequestException('Invalid proxy');

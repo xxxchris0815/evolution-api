@@ -290,6 +290,10 @@ export type Auth = {
   EXPOSE_IN_FETCH_INSTANCES: boolean;
 };
 
+export type Outbound = {
+  ALLOW_PRIVATE_NETWORK: boolean;
+};
+
 export type DelInstance = number | boolean;
 
 export type Language = string | 'en';
@@ -448,6 +452,7 @@ export interface Env {
   CACHE: CacheConf;
   S3?: S3;
   AUTHENTICATION: Auth;
+  OUTBOUND: Outbound;
   METRICS: Metrics;
   TELEMETRY: Telemetry;
   PROXY: Proxy;
@@ -927,7 +932,14 @@ export class ConfigService {
         API_KEY: {
           KEY: process.env.AUTHENTICATION_API_KEY || 'BQYHJGJHJ',
         },
-        EXPOSE_IN_FETCH_INSTANCES: process.env?.AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES === 'true',
+        // Default true so existing n8n/manager clients keep receiving instance tokens.
+        // Set to false to omit tokens and integration secrets from fetchInstances.
+        EXPOSE_IN_FETCH_INSTANCES: process.env?.AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES !== 'false',
+      },
+      OUTBOUND: {
+        // Default true keeps self-hosted Docker, MinIO and n8n URLs working.
+        // Set to false to block private, loopback, link-local and metadata addresses.
+        ALLOW_PRIVATE_NETWORK: process.env?.OUTBOUND_ALLOW_PRIVATE_NETWORK !== 'false',
       },
       METRICS: {
         ENABLED: process.env?.PROMETHEUS_METRICS === 'true',
